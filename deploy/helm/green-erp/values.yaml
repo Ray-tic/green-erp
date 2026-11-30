@@ -1,0 +1,24 @@
+namespace: green-erp
+
+postgres:
+  image: postgres:16
+  storage: 2Gi
+  user: greenerp
+  password: changeme
+  databases:
+    - green_core
+    - green_procurement
+    - green_sustainability
+    - green_analytics
+  resources:
+    requests: { memory: 256Mi, cpu: 100m }
+    limits: { memory: 512Mi, cpu: 500m }
+
+rabbitmq:
+  image: rabbitmq:3-management
+  storage: 1Gi
+  user: greenerp
+  password: changeme
+  resources:
+    requests: { memory: 256Mi, cpu: 100m }
+    limits: { memory: 512Mi, cpu: 500m }
