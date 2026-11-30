@@ -7,7 +7,7 @@ spring:
     password: ${POSTGRES_PASSWORD}
   rabbitmq:
     host: localhost
-    port: 5672
+    port: 8081
     username: greenerp
     password: ${RABBITMQ_PASSWORD}
 management:

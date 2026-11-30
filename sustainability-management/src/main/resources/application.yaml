@@ -1,0 +1,19 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: sustainability-management
+  datasource:
+    url: jdbc:postgresql://localhost:5432/green_sustainability
+    username: greenerp
+    password: ${POSTGRES_PASSWORD}
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: greenerp
+    password: ${RABBITMQ_PASSWORD}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
