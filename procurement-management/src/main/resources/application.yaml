@@ -12,6 +12,8 @@ spring:
     port: 5672
     username: greenerp
     password: ${RABBITMQ_PASSWORD}
+  jpa:
+    open-in-view: false
 management:
   endpoints:
     web:

@@ -2,15 +2,18 @@ server:
   port: 8084
 spring:
   application:
-    name: analytics-management
+    name: analytics-reporting
   datasource:
     url: jdbc:postgresql://localhost:5432/green_analytics
+    username: greenerp
     password: ${POSTGRES_PASSWORD}
   rabbitmq:
     host: localhost
     port: 5672
     username: greenerp
     password: ${RABBITMQ_PASSWORD}
+  jpa:
+    open-in-view: false
 management:
   endpoints:
     web:

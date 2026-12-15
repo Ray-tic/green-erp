@@ -14,6 +14,8 @@ spring:
     password: ${RABBITMQ_PASSWORD}
   jpa:
     open-in-view: false
+    hibernate:
+      ddl-auto: validate
 management:
   endpoints:
     web:
