@@ -12,8 +12,13 @@ spring:
     port: 5672
     username: greenerp
     password: ${RABBITMQ_PASSWORD}
+    listener:
+      simple:
+        default-requeue-rejected: false
   jpa:
     open-in-view: false
+    hibernate:
+      ddl-auto: validate
 management:
   endpoints:
     web:
