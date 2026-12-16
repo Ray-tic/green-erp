@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class GoodsReceivedListener {
 
-    private static final int SUPPORTED_EVENT_VERSION = 1;
+    private static final int MAX_SUPPORTED_EVENT_VERSION = 2;
     private static final String EVENT_AUTHOR = "event:GoodsReceived";
 
     private final StockService stockService;
@@ -20,7 +20,7 @@ public class GoodsReceivedListener {
     // La référence externe rend le traitement idempotent : une réception redélivrée ne modifie pas le stock deux fois.
     @RabbitListener(queues = RabbitMqConfig.GOODS_RECEIVED_QUEUE)
     public void onGoodsReceived(GoodsReceivedMessage message) {
-        if (message.version() != SUPPORTED_EVENT_VERSION) {
+        if (message.version() < 1 || message.version() > MAX_SUPPORTED_EVENT_VERSION) {
             throw new IllegalStateException("Version de GoodsReceived non supportée : " + message.version());
         }
         StockDtos.EntryRequest entry = new StockDtos.EntryRequest(

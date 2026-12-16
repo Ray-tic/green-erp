@@ -1,5 +1,7 @@
 package com.greenerp.procurement.order;
 
+import com.greenerp.procurement.offer.DataQuality;
+import com.greenerp.procurement.offer.TransportMode;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -41,6 +43,10 @@ public final class OrderDtos {
             BigDecimal receivedQuantity,
             BigDecimal unitPrice,
             String currency,
+            BigDecimal co2ePerUnitKg,
+            DataQuality dataQuality,
+            String originCountry,
+            TransportMode transportMode,
             BigDecimal totalPrice,
             Long destinationWarehouseId,
             OrderStatus status,
@@ -62,6 +68,10 @@ public final class OrderDtos {
                     order.getReceivedQuantity(),
                     order.getUnitPrice(),
                     order.getCurrency(),
+                    order.getCo2ePerUnitKg(),
+                    order.getDataQuality(),
+                    order.getOriginCountry(),
+                    order.getTransportMode(),
                     order.getUnitPrice().multiply(order.getQuantity()),
                     order.getDestinationWarehouseId(),
                     order.getStatus(),

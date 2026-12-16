@@ -1,6 +1,7 @@
 ﻿param(
     [string]$CoreUrl = "http://localhost:8081",
-    [string]$ProcurementUrl = "http://localhost:8082"
+    [string]$ProcurementUrl = "http://localhost:8082",
+    [string]$SustainabilityUrl = "http://localhost:8083"
 )
 
 $ErrorActionPreference = "Stop"
@@ -8,11 +9,13 @@ $suffix = Get-Random -Maximum 99999
 
 function Invoke-Api {
     param([string]$Method, [string]$Url, $Body = $null)
-    $arguments = @{ Method = $Method; Uri = $Url; ContentType = "application/json; charset=utf-8" }
+    $arguments = @{ Method = $Method; Uri = $Url; ContentType = "application/json; charset=utf-8"; UseBasicParsing = $true }
     if ($null -ne $Body) {
         $arguments.Body = [Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json))
     }
-    Invoke-RestMethod @arguments
+    $response = Invoke-WebRequest @arguments
+    $text = [Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray())
+    if ($text) { $text | ConvertFrom-Json }
 }
 
 function Wait-Until {
@@ -135,6 +138,25 @@ try {
     Invoke-Api Get "$CoreUrl/stock/levels?productId=$($product.id)" | Format-Table warehouseCode, quantity, unit
     (Invoke-Api Get "$CoreUrl/stock/movements?productId=$($product.id)").content |
         Format-Table type, quantity, balanceAfter, externalReference, performedBy
+
+    Show-Step "Sustainability : l'empreinte carbone de l'achat doit apparaître (GoodsReceived v2)"
+    $purchaseEmissions = Wait-Until "émissions d'achat calculées par Sustainability" {
+        $items = Invoke-Api Get "$SustainabilityUrl/purchase-emissions?productReference=$($product.reference)"
+        if (@($items).Count -ge 2) { $items }
+    }
+    $purchaseEmissions | Sort-Object receptionId |
+        Format-Table receptionId, supplierName, quantity, co2ePerUnitKg, dataQuality, resultKgCo2e, estimate, status
+    $totalCo2 = ($purchaseEmissions | Measure-Object -Property resultKgCo2e -Sum).Sum
+    Write-Host "Empreinte carbone de l'achat : $totalCo2 kgCO2e"
+    Write-Host "Méthode : $(@($purchaseEmissions)[0].method)"
+    Write-Host "Source : $(@($purchaseEmissions)[0].source)"
+
+    Show-Step "Indicateurs Sustainability : émissions d'achats incluses dans la synthèse du mois"
+    $from = (Get-Date -Day 1).ToString("yyyy-MM-dd")
+    $to = (Get-Date).ToString("yyyy-MM-dd")
+    $summary = Invoke-Api Get "$SustainabilityUrl/indicators/summary?from=$from&to=$to"
+    $summary.total | Format-List purchaseEmissionsKgCo2e, purchaseReceptionsWithoutEmissionData
+    $summary.warnings | ForEach-Object { Write-Host "Avertissement : $_" -ForegroundColor Yellow }
 
     Write-Host ""
     Write-Host "Scénario de réapprovisionnement terminé avec succès." -ForegroundColor Green

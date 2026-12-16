@@ -73,6 +73,10 @@ public class OrderService {
         order.setQuantity(purchaseRequest.getRequestedQuantity());
         order.setUnitPrice(offer.getUnitPrice());
         order.setCurrency(offer.getCurrency());
+        order.setCo2ePerUnitKg(offer.getCo2ePerUnitKg());
+        order.setDataQuality(offer.getDataQuality());
+        order.setOriginCountry(offer.getOriginCountry());
+        order.setTransportMode(offer.getTransportMode());
         order.setDestinationWarehouseId(request.destinationWarehouseId());
         order.setStatus(OrderStatus.CREATED);
         order.setCreatedBy(user);

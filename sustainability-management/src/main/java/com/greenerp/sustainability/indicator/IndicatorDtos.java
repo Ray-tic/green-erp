@@ -19,7 +19,9 @@ public final class IndicatorDtos {
             BigDecimal recyclingRatePercent,
             BigDecimal emissionsKgCo2e,
             long recordsWithoutEmissionCalculation,
-            long recordsNotVerified) {
+            long recordsNotVerified,
+            BigDecimal purchaseEmissionsKgCo2e,
+            long purchaseReceptionsWithoutEmissionData) {
     }
 
     public record Summary(

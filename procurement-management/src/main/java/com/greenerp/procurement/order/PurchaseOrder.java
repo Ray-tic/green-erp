@@ -1,6 +1,8 @@
 package com.greenerp.procurement.order;
 
+import com.greenerp.procurement.offer.DataQuality;
 import com.greenerp.procurement.offer.SupplierOffer;
+import com.greenerp.procurement.offer.TransportMode;
 import com.greenerp.procurement.request.PurchaseRequest;
 import com.greenerp.procurement.supplier.Supplier;
 import jakarta.persistence.Column;
@@ -81,6 +83,20 @@ public class PurchaseOrder {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+
+    @Column(name = "co2e_per_unit_kg", precision = 14, scale = 4)
+    private BigDecimal co2ePerUnitKg;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "data_quality", length = 10)
+    private DataQuality dataQuality;
+
+    @Column(name = "origin_country", nullable = false, length = 80)
+    private String originCountry;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transport_mode", nullable = false, length = 10)
+    private TransportMode transportMode;
 
     @PrePersist
     void onCreate() {
@@ -227,5 +243,37 @@ public class PurchaseOrder {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public BigDecimal getCo2ePerUnitKg() {
+        return co2ePerUnitKg;
+    }
+
+    public void setCo2ePerUnitKg(BigDecimal co2ePerUnitKg) {
+        this.co2ePerUnitKg = co2ePerUnitKg;
+    }
+
+    public DataQuality getDataQuality() {
+        return dataQuality;
+    }
+
+    public void setDataQuality(DataQuality dataQuality) {
+        this.dataQuality = dataQuality;
+    }
+
+    public String getOriginCountry() {
+        return originCountry;
+    }
+
+    public void setOriginCountry(String originCountry) {
+        this.originCountry = originCountry;
+    }
+
+    public TransportMode getTransportMode() {
+        return transportMode;
+    }
+
+    public void setTransportMode(TransportMode transportMode) {
+        this.transportMode = transportMode;
     }
 }

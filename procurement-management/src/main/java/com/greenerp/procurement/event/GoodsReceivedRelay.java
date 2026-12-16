@@ -57,6 +57,11 @@ public class GoodsReceivedRelay {
                 order.getProductReference(),
                 order.getDestinationWarehouseId(),
                 reception.getQuantity(),
-                order.getUnit());
+                order.getUnit(),
+                order.getSupplier().getName(),
+                order.getOriginCountry(),
+                order.getTransportMode().name(),
+                order.getCo2ePerUnitKg(),
+                order.getDataQuality() == null ? null : order.getDataQuality().name());
     }
 }
