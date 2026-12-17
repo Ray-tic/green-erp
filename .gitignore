@@ -4,3 +4,4 @@ node_modules/
 .idea/
 .vscode/
 *.log
+deploy/helm/green-erp/values-light.yaml

@@ -1,0 +1,32 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: procurement-management
+  datasource:
+    url: jdbc:postgresql://localhost:5432/green_procurement
+    username: greenerp
+    password: ${POSTGRES_PASSWORD}
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: greenerp
+    password: ${RABBITMQ_PASSWORD}
+    listener:
+      simple:
+        default-requeue-rejected: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+procurement:
+  purchase-request:
+    restock-multiplier: 2
+    auto-validate: false
+  outbox:
+    relay-delay-ms: 5000
