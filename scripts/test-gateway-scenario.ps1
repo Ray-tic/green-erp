@@ -13,6 +13,9 @@ function Send-Request {
         $arguments.Body = [Text.Encoding]::UTF8.GetBytes($Body)
         $arguments.ContentType = "application/json; charset=utf-8"
     }
+    elseif ($Method -in @("Post", "Put", "Patch")) {
+        $arguments.ContentType = "application/json"
+    }
     try {
         $response = Invoke-WebRequest @arguments
         return [pscustomobject]@{
@@ -24,10 +27,20 @@ function Send-Request {
     catch {
         $response = $_.Exception.Response
         if ($null -eq $response) { throw }
+        $body = ""
+        try {
+            $body = (New-Object IO.StreamReader($response.GetResponseStream(), [Text.Encoding]::UTF8)).ReadToEnd()
+        }
+        catch {
+            $body = ""
+        }
+        if ([string]::IsNullOrEmpty($body) -and $null -ne $_.ErrorDetails) {
+            $body = $_.ErrorDetails.Message
+        }
         return [pscustomobject]@{
             Status = [int]$response.StatusCode
             Headers = $response.Headers
-            Body = (New-Object IO.StreamReader($response.GetResponseStream(), [Text.Encoding]::UTF8)).ReadToEnd()
+            Body = $body
         }
     }
 }
@@ -81,8 +94,9 @@ Check "validation : message et champ conservés" ($invalid.Body -like "*strictem
 Show-Step "Erreur produite par la passerelle : route inconnue"
 $unknown = Send-Request Get "/api/inconnu/test"
 Check "statut 404" ($unknown.Status -eq 404) "(statut $($unknown.Status))"
-Check "même format que les services" ($unknown.Body -like '*"message":"Ressource introuvable"*' -and $unknown.Body -like '*"violations":[]*')
-Check "identifiant de requête dans l'erreur" ($unknown.Body -like '*"requestId":"*')
+$unknownBody = [string]$unknown.Body
+Check "même format que les services" ($unknownBody.Contains('"message":"Ressource introuvable"') -and $unknownBody.Contains('"violations":[]')) "(corps reçu : $unknownBody)"
+Check "identifiant de requête dans l'erreur" ($unknownBody.Contains('"requestId":"')) "(corps reçu : $unknownBody)"
 
 Show-Step "Téléchargement d'un rapport CSV via la passerelle (en-tête Content-Disposition exposé au navigateur)"
 $report = Send-Request Post "/api/analytics/reports" @{ "Origin" = $AllowedOrigin }
