@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { download, get, post } from "../api";
-import { formatDate, formatDateTime, formatNumber, metricLabel, statusLabel } from "../format";
+import { formatDate, formatDateTime, formatNumber, metricLabel } from "../format";
 import { useAction, useAsync } from "../hooks";
 import type { Dashboard, DashboardSection, Kpi, ReportInfo } from "../types";
-import { Badge, Card, ErrorBanner, Loading, Missing, StatusBadge, SuccessBanner } from "../ui";
+import { Card, ErrorBanner, Loading, Missing, StatusBadge, SuccessBanner } from "../ui";
 
 const HIDDEN_METRICS = new Set(["stock.threshold_by_product"]);
 
@@ -112,8 +112,7 @@ export default function DashboardPage() {
         {dashboard.data?.sections.map((section) => <SectionCard key={section.section} section={section} />)}
       </div>
       <p className="muted">
-        <Badge>{statusLabel("NOT_AVAILABLE")}</Badge> signale un indicateur qui n'existe pas encore dans cette version :
-        il n'est jamais remplacé par un zéro.
+        « Non disponible » signale une valeur absente ou impossible à calculer : elle n'est jamais remplacée par un zéro.
       </p>
     </>
   );

@@ -19,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DashboardService {
 
-    private static final String COMMERCIAL = "COMMERCIAL";
-
     private final SnapshotRepository snapshotRepository;
     private final SnapshotSectionRepository sectionRepository;
     private final KpiValueRepository kpiRepository;
@@ -41,7 +39,6 @@ public class DashboardService {
         for (SectionType type : SectionType.values()) {
             views.add(latest.map(snapshot -> view(type, snapshot)).orElseGet(() -> noData(type)));
         }
-        views.add(commercial());
         return new DashboardDtos.Dashboard(Instant.now(), latest.map(Snapshot::getTakenAt).orElse(null), views);
     }
 
@@ -79,18 +76,13 @@ public class DashboardService {
                 "Aucun instantané : lancez POST /snapshots/refresh", null, false, List.of());
     }
 
-    private DashboardDtos.SectionView commercial() {
-        return new DashboardDtos.SectionView(
-                COMMERCIAL, "Commercial", DashboardDtos.NOT_AVAILABLE, null, null, null, null,
-                "Module de ventes non disponible dans cette version : aucun indicateur n'est affiché", null, false, List.of());
-    }
-
     private static String title(SectionType type) {
         return switch (type) {
             case STOCK -> "Stock";
             case PROCUREMENT -> "Approvisionnement";
             case SUPPLIERS -> "Fournisseurs";
             case ENVIRONMENT -> "Environnement";
+            case COMMERCIAL -> "Commercial";
         };
     }
 }

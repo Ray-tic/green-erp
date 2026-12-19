@@ -62,6 +62,48 @@ export interface StockMovement {
   createdAt: string;
 }
 
+export interface Customer {
+  id: number;
+  code: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  active: boolean;
+}
+
+export type SalesOrderStatus = "DRAFT" | "CONFIRMED" | "DELIVERED" | "CANCELLED";
+
+export interface SalesOrderLine {
+  id: number;
+  productId: number;
+  productReference: string;
+  productName: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface SalesOrder {
+  id: number;
+  number: string;
+  customerId: number;
+  customerName: string;
+  warehouseId: number;
+  warehouseCode: string;
+  status: SalesOrderStatus;
+  currency: string;
+  totalAmount: number;
+  notes: string | null;
+  createdBy: string;
+  createdAt: string;
+  confirmedAt: string | null;
+  deliveredAt: string | null;
+  cancelledAt: string | null;
+  lines: SalesOrderLine[];
+}
+
 export interface Supplier {
   id: number;
   name: string;
@@ -152,7 +194,7 @@ export interface Kpi {
 export interface DashboardSection {
   section: string;
   title: string;
-  status: "AVAILABLE" | "UNAVAILABLE" | "NO_DATA" | "NOT_AVAILABLE";
+  status: "AVAILABLE" | "UNAVAILABLE" | "NO_DATA";
   source: string | null;
   collectedAt: string | null;
   periodFrom: string | null;

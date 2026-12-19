@@ -81,6 +81,13 @@ public class StockService {
 
     @Transactional
     public StockDtos.MovementResponse recordExit(StockDtos.ExitRequest request, String user) {
+        if (request.externalReference() != null) {
+            var replay = movementRepository.findByExternalReferenceAndProductIdAndType(
+                    request.externalReference(), request.productId(), MovementType.EXIT);
+            if (replay.isPresent()) {
+                return StockDtos.MovementResponse.from(replay.get());
+            }
+        }
         Product product = activeProduct(request.productId());
         Warehouse warehouse = activeWarehouse(request.warehouseId());
 
@@ -93,6 +100,7 @@ public class StockService {
 
         StockMovement movement = newMovement(product, warehouse, MovementType.EXIT, request.quantity(), stock, user);
         movement.setReason(request.reason());
+        movement.setExternalReference(request.externalReference());
         StockMovement saved = movementRepository.save(movement);
 
         publishIfThresholdCrossed(product, totalBefore, totalBefore.subtract(request.quantity()));

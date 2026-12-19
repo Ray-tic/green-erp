@@ -10,7 +10,6 @@ public final class DashboardDtos {
     public static final String AVAILABLE = "AVAILABLE";
     public static final String UNAVAILABLE = "UNAVAILABLE";
     public static final String NO_DATA = "NO_DATA";
-    public static final String NOT_AVAILABLE = "NOT_AVAILABLE";
 
     private DashboardDtos() {
     }

@@ -13,6 +13,15 @@ export function formatQuantity(value: number | null | undefined, unit?: string |
   return value === null || value === undefined || !unit ? text : `${text} ${unit}`;
 }
 
+export function formatMoney(value: number | null | undefined, currency?: string | null): string {
+  if (value === null || value === undefined) {
+    return MISSING;
+  }
+  return currency
+    ? new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(value)
+    : numberFormat.format(value);
+}
+
 export function formatDate(value: string | null | undefined): string {
   return value ? dateFormat.format(new Date(value)) : "—";
 }
@@ -64,6 +73,12 @@ const metricLabels: Record<string, string> = {
   "suppliers.average_lead_time_days": "Délai moyen proposé",
   "suppliers.offers_with_environmental_data": "Offres avec données CO₂e",
   "suppliers.offers_environmental_verified": "Offres avec CO₂e vérifié",
+  "sales.delivered_orders": "Commandes livrées",
+  "sales.open_orders": "Commandes en cours",
+  "sales.orders_created_by_status": "Commandes créées par statut",
+  "sales.revenue": "Chiffre d'affaires",
+  "sales.average_order_value": "Panier moyen",
+  "sales.top_products_revenue": "Meilleurs produits (chiffre d'affaires)",
   "environment.consumption": "Consommation",
   "environment.waste": "Déchets produits",
   "environment.recycled": "Déchets recyclés ou valorisés",
@@ -85,6 +100,9 @@ const statusLabels: Record<string, string> = {
   VALIDATED: "Validée",
   ORDERED: "Commandée",
   CANCELLED: "Annulée",
+  DRAFT: "Brouillon",
+  CONFIRMED: "Confirmée",
+  DELIVERED: "Livrée",
   CREATED: "Créée",
   SENT: "Envoyée",
   PARTIALLY_RECEIVED: "Partiellement reçue",
@@ -92,7 +110,6 @@ const statusLabels: Record<string, string> = {
   AVAILABLE: "Disponible",
   UNAVAILABLE: "Indisponible",
   NO_DATA: "Aucune donnée",
-  NOT_AVAILABLE: "Non disponible",
   OPEN: "Ouverte",
   ACKNOWLEDGED: "Acquittée",
   ENTRY: "Entrée",

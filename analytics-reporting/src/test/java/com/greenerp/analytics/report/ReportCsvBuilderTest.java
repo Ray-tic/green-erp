@@ -26,20 +26,23 @@ class ReportCsvBuilderTest {
         snapshot.setPeriodTo(LocalDate.of(2026, 12, 15));
 
         KpiValue active = kpi(SectionType.STOCK, "stock.active_products", new BigDecimal("2"), "produits", null);
+        KpiValue revenue = kpi(SectionType.COMMERCIAL, "sales.revenue", new BigDecimal("100.00"), "EUR", null);
         KpiValue missing = kpi(SectionType.ENVIRONMENT, "environment.emissions_kgco2e", null, "kgCO2e", "Aucun calcul");
         List<SnapshotSection> sections = List.of(
                 section(SectionType.STOCK, SectionStatus.AVAILABLE, "core-management", null),
                 section(SectionType.SUPPLIERS, SectionStatus.UNAVAILABLE, "procurement-management", "Connection refused"),
-                section(SectionType.ENVIRONMENT, SectionStatus.AVAILABLE, "sustainability-management", null));
+                section(SectionType.ENVIRONMENT, SectionStatus.AVAILABLE, "sustainability-management", null),
+                section(SectionType.COMMERCIAL, SectionStatus.AVAILABLE, "core-management", null));
 
-        String csv = ReportCsvBuilder.build(snapshot, sections, List.of(active, missing), TAKEN_AT, "tester");
+        String csv = ReportCsvBuilder.build(snapshot, sections, List.of(active, missing, revenue), TAKEN_AT, "tester");
 
         assertThat(csv).contains("Rapport GreenERP");
         assertThat(csv).contains("Période demandée;2026-12-01;2026-12-15");
         assertThat(csv).contains(";stock.active_products;;2;produits;");
         assertThat(csv).contains("SUPPLIERS;UNAVAILABLE;procurement-management").contains("Connection refused");
         assertThat(csv).contains(";environment.emissions_kgco2e;;;kgCO2e;Aucun calcul");
-        assertThat(csv).contains("COMMERCIAL;NOT_AVAILABLE");
+        assertThat(csv).contains("COMMERCIAL;AVAILABLE;core-management").contains(";sales.revenue;;100.00;EUR;");
+        assertThat(csv).doesNotContain("NOT_AVAILABLE");
     }
 
     private static KpiValue kpi(SectionType section, String metric, BigDecimal value, String unit, String note) {

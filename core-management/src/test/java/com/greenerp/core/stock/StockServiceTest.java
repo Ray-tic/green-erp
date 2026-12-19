@@ -111,13 +111,35 @@ class StockServiceTest {
         verifyNoInteractions(stockRepository);
     }
 
+    @Test
+    void exitWithKnownExternalReferenceIsReplayedWithoutChangingStock() {
+        Product product = productWithThreshold("10");
+        Warehouse warehouse = activeWarehouse();
+        StockMovement existing = new StockMovement();
+        existing.setProduct(product);
+        existing.setWarehouse(warehouse);
+        existing.setType(MovementType.EXIT);
+        existing.setQuantity(new BigDecimal("5"));
+        existing.setBalanceAfter(new BigDecimal("7"));
+        existing.setPerformedBy("tester");
+        when(movementRepository.findByExternalReferenceAndProductIdAndType("ORDER-CMD-1", 1L, MovementType.EXIT))
+                .thenReturn(Optional.of(existing));
+
+        var request = new StockDtos.ExitRequest(1L, 1L, new BigDecimal("5"), null, "ORDER-CMD-1");
+        StockDtos.MovementResponse response = stockService.recordExit(request, "tester");
+
+        assertThat(response.type()).isEqualTo(MovementType.EXIT);
+        verifyNoInteractions(stockRepository);
+        verifyNoInteractions(eventPublisher);
+    }
+
     private void givenProductAndWarehouse(Product product, Warehouse warehouse) {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(warehouseRepository.findById(1L)).thenReturn(Optional.of(warehouse));
     }
 
     private StockDtos.ExitRequest exitOf(String quantity) {
-        return new StockDtos.ExitRequest(1L, 1L, new BigDecimal(quantity), null);
+        return new StockDtos.ExitRequest(1L, 1L, new BigDecimal(quantity), null, null);
     }
 
     private Product productWithThreshold(String threshold) {

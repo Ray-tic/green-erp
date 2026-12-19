@@ -32,7 +32,9 @@ public final class StockDtos {
             @Positive(message = "La quantité doit être strictement positive")
             @Digits(integer = 11, fraction = 3, message = "La quantité accepte 11 chiffres et 3 décimales au maximum")
             BigDecimal quantity,
-            @Size(max = 255, message = "Le motif ne doit pas dépasser 255 caractères") String reason) {
+            @Size(max = 255, message = "Le motif ne doit pas dépasser 255 caractères") String reason,
+            @Size(max = 100, message = "La référence externe ne doit pas dépasser 100 caractères")
+            String externalReference) {
     }
 
     public record TransferRequest(
