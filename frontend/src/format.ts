@@ -1,0 +1,118 @@
+const numberFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
+const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" });
+const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+
+export const MISSING = "Non disponible";
+
+export function formatNumber(value: number | null | undefined): string {
+  return value === null || value === undefined ? MISSING : numberFormat.format(value);
+}
+
+export function formatQuantity(value: number | null | undefined, unit?: string | null): string {
+  const text = formatNumber(value);
+  return value === null || value === undefined || !unit ? text : `${text} ${unit}`;
+}
+
+export function formatDate(value: string | null | undefined): string {
+  return value ? dateFormat.format(new Date(value)) : "—";
+}
+
+export function formatDateTime(value: string | null | undefined): string {
+  return value ? dateTimeFormat.format(new Date(value)) : "—";
+}
+
+export function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function monthStartIso(): string {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1)).toISOString().slice(0, 10);
+}
+
+export function toNumber(text: string): number | undefined {
+  const normalized = text.trim().replace(",", ".");
+  if (normalized === "") {
+    return undefined;
+  }
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : undefined;
+}
+
+export function queryString(params: Record<string, string | number | undefined | null>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") {
+      search.set(key, String(value));
+    }
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+const metricLabels: Record<string, string> = {
+  "stock.active_products": "Produits actifs",
+  "stock.products_below_threshold": "Produits sous le seuil minimal",
+  "stock.quantity_by_product": "Quantité en stock",
+  "procurement.requests_by_status": "Demandes d'achat par statut",
+  "procurement.orders_by_status": "Commandes par statut",
+  "procurement.open_orders": "Commandes en cours",
+  "procurement.ordered_amount": "Montant commandé",
+  "suppliers.offers_analyzed": "Offres analysées",
+  "suppliers.offers_count": "Offres remises",
+  "suppliers.offers_selected": "Offres retenues",
+  "suppliers.average_lead_time_days": "Délai moyen proposé",
+  "suppliers.offers_with_environmental_data": "Offres avec données CO₂e",
+  "suppliers.offers_environmental_verified": "Offres avec CO₂e vérifié",
+  "environment.consumption": "Consommation",
+  "environment.waste": "Déchets produits",
+  "environment.recycled": "Déchets recyclés ou valorisés",
+  "environment.recycling_rate_percent": "Taux de recyclage",
+  "environment.emissions_kgco2e": "Émissions (activité)",
+  "environment.purchase_emissions_kgco2e": "Émissions des achats",
+  "environment.records_without_emission_calculation": "Enregistrements sans calcul d'émissions",
+  "environment.purchase_receptions_without_data": "Réceptions sans donnée CO₂e fournisseur",
+  "environment.open_alerts": "Alertes ouvertes",
+  "environment.warnings": "Avertissements",
+};
+
+export function metricLabel(metric: string): string {
+  return metricLabels[metric] ?? metric;
+}
+
+const statusLabels: Record<string, string> = {
+  PENDING_VALIDATION: "À valider",
+  VALIDATED: "Validée",
+  ORDERED: "Commandée",
+  CANCELLED: "Annulée",
+  CREATED: "Créée",
+  SENT: "Envoyée",
+  PARTIALLY_RECEIVED: "Partiellement reçue",
+  RECEIVED: "Reçue",
+  AVAILABLE: "Disponible",
+  UNAVAILABLE: "Indisponible",
+  NO_DATA: "Aucune donnée",
+  NOT_AVAILABLE: "Non disponible",
+  OPEN: "Ouverte",
+  ACKNOWLEDGED: "Acquittée",
+  ENTRY: "Entrée",
+  EXIT: "Sortie",
+  TRANSFER_IN: "Transfert (entrée)",
+  TRANSFER_OUT: "Transfert (sortie)",
+  CALCULATED: "Calculé",
+  NO_ENVIRONMENTAL_DATA: "Sans donnée fournisseur",
+};
+
+export function statusLabel(status: string): string {
+  return statusLabels[status] ?? status;
+}
+
+const qualityLabels: Record<string, string> = {
+  DECLARED: "Déclaré",
+  ESTIMATED: "Estimé",
+  VERIFIED: "Vérifié",
+};
+
+export function qualityLabel(quality: string | null | undefined): string {
+  return quality ? qualityLabels[quality] ?? quality : "Aucune donnée";
+}
