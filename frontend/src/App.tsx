@@ -4,6 +4,7 @@ import { setCurrentUser } from "./api";
 import DashboardPage from "./pages/DashboardPage";
 import EnvironmentPage from "./pages/EnvironmentPage";
 import ProcurementPage from "./pages/ProcurementPage";
+import SalesPage from "./pages/SalesPage";
 import StockPage from "./pages/StockPage";
 
 const USER_KEY = "greenerp.user";
@@ -25,6 +26,7 @@ export default function App() {
             Tableau de bord
           </NavLink>
           <NavLink to="/stock">Stock</NavLink>
+          <NavLink to="/ventes">Ventes</NavLink>
           <NavLink to="/approvisionnement">Approvisionnement</NavLink>
           <NavLink to="/environnement">Environnement</NavLink>
         </nav>
@@ -43,6 +45,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/stock" element={<StockPage />} />
+          <Route path="/ventes" element={<SalesPage />} />
           <Route path="/approvisionnement" element={<ProcurementPage />} />
           <Route path="/environnement" element={<EnvironmentPage />} />
           <Route path="*" element={<p>Page introuvable.</p>} />

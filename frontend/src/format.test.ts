@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MISSING, formatNumber, formatQuantity, metricLabel, qualityLabel, queryString, toNumber } from "./format";
+import { MISSING, formatMoney, formatNumber, formatQuantity, metricLabel, qualityLabel, queryString, statusLabel, toNumber } from "./format";
 
 describe("format", () => {
   it("shows a missing value explicitly instead of zero", () => {
@@ -38,5 +38,18 @@ describe("format", () => {
   it("states when no environmental data was provided", () => {
     expect(qualityLabel(null)).toBe("Aucune donnée");
     expect(qualityLabel("VERIFIED")).toBe("Vérifié");
+  });
+
+  it("formats money with its currency and never shows a missing amount as zero", () => {
+    expect(formatMoney(12.5, "EUR")).toContain("12,50");
+    expect(formatMoney(12.5, "EUR")).toContain("€");
+    expect(formatMoney(null, "EUR")).toBe(MISSING);
+    expect(formatMoney(0, "EUR")).toContain("0,00");
+  });
+
+  it("labels the sales metrics and order statuses", () => {
+    expect(metricLabel("sales.revenue")).toBe("Chiffre d'affaires");
+    expect(statusLabel("DELIVERED")).toBe("Livrée");
+    expect(statusLabel("DRAFT")).toBe("Brouillon");
   });
 });

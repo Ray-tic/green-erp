@@ -98,6 +98,22 @@ helm rollback green-erp
 
 La stratégie par défaut est un Rolling Update sans pod supplémentaire (`maxSurge: 0`, `maxUnavailable: 1`) : l'ancien pod s'arrête avant le démarrage du nouveau, ce qui limite la mémoire utilisée au prix d'une courte interruption. Sur une machine disposant de plus de mémoire, passer `maxSurge: 1` et `maxUnavailable: 0` pour une mise à jour sans interruption.
 
+## 7 bis. Valider le module de ventes
+
+Après la mise à jour des images `core-management`, `analytics-reporting` et `frontend`, les migrations Flyway
+(`V2` du Core et d'Analytics) s'exécutent au démarrage des pods. Le scénario de ventes passe par la passerelle
+(port-forward `svc/api-gateway 8080:8080`) :
+
+```powershell
+.\scripts\test-sales-scenario.ps1 `
+    -CoreUrl http://localhost:8080/api/core `
+    -ProcurementUrl http://localhost:8080/api/procurement `
+    -AnalyticsUrl http://localhost:8080/api/analytics
+```
+
+Si un pod du Core ne démarre pas après la mise à jour, consulter `kubectl logs deploy/core-management -n green-erp` :
+une erreur Flyway ou de validation Hibernate y apparaît en premier.
+
 ## 8. Désinstallation
 
 ```powershell

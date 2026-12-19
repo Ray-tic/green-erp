@@ -78,16 +78,35 @@ class DashboardServiceTest {
     }
 
     @Test
-    void commercialSectionIsNeverFilledWithValues() {
+    void commercialSectionHasNoDataBeforeTheFirstSnapshotInsteadOfZeros() {
         lenient().when(snapshotRepository.findTopByOrderByIdDesc()).thenReturn(Optional.empty());
 
         DashboardDtos.Dashboard dashboard = service.build();
 
         DashboardDtos.SectionView commercial = view(dashboard, "COMMERCIAL");
-        assertThat(commercial.status()).isEqualTo(DashboardDtos.NOT_AVAILABLE);
+        assertThat(commercial.status()).isEqualTo(DashboardDtos.NO_DATA);
         assertThat(commercial.kpis()).isEmpty();
         assertThat(dashboard.snapshotTakenAt()).isNull();
         assertThat(view(dashboard, "STOCK").status()).isEqualTo(DashboardDtos.NO_DATA);
+    }
+
+    @Test
+    void commercialSectionServesTheCollectedIndicators() {
+        Snapshot snapshot = snapshot(3L, LATER);
+        SnapshotSection commercial = section(snapshot, SectionStatus.AVAILABLE, LATER, null);
+        commercial.setSection(SectionType.COMMERCIAL);
+        lenient().when(snapshotRepository.findTopByOrderByIdDesc()).thenReturn(Optional.of(snapshot));
+        lenient().when(sectionRepository.findBySnapshotIdAndSection(3L, SectionType.COMMERCIAL))
+                .thenReturn(Optional.of(commercial));
+        lenient().when(kpiRepository.findBySnapshotIdAndSectionOrderByMetricAscDimensionAsc(3L, SectionType.COMMERCIAL))
+                .thenReturn(List.of(kpi("sales.delivered_orders", "4")));
+
+        DashboardDtos.SectionView view = view(service.build(), "COMMERCIAL");
+
+        assertThat(view.status()).isEqualTo(DashboardDtos.AVAILABLE);
+        assertThat(view.title()).isEqualTo("Commercial");
+        assertThat(view.kpis()).hasSize(1);
+        assertThat(view.kpis().get(0).value()).isEqualByComparingTo("4");
     }
 
     private static DashboardDtos.SectionView view(DashboardDtos.Dashboard dashboard, String section) {

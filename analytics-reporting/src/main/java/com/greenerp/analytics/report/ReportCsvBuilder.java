@@ -18,7 +18,7 @@ public final class ReportCsvBuilder {
     public static String build(
             Snapshot snapshot, List<SnapshotSection> sections, List<KpiValue> kpis, Instant generatedAt, String author) {
         StringBuilder csv = new StringBuilder();
-        csv.append(CsvWriter.row("Rapport GreenERP", "Synthèse stock, approvisionnement, fournisseurs et environnement"));
+        csv.append(CsvWriter.row("Rapport GreenERP", "Synthèse stock, approvisionnement, fournisseurs, environnement et ventes"));
         csv.append(CsvWriter.row("Période demandée", snapshot.getPeriodFrom().toString(), snapshot.getPeriodTo().toString()));
         csv.append(CsvWriter.row("Généré le", generatedAt.toString(), "par", author));
         csv.append(CsvWriter.row("Instantané", String.valueOf(snapshot.getId()), "collecté le", snapshot.getTakenAt().toString()));
@@ -44,8 +44,6 @@ public final class ReportCsvBuilder {
                         kpi.getUnit(), kpi.getNote())));
             }
         }
-        csv.append(CsvWriter.row("COMMERCIAL", "NOT_AVAILABLE", "", "", "", "", "", "", "", "",
-                "Module de ventes non disponible dans cette version"));
         return csv.toString();
     }
 

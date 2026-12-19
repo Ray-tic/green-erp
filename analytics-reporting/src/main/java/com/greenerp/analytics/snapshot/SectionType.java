@@ -4,5 +4,6 @@ public enum SectionType {
     STOCK,
     PROCUREMENT,
     SUPPLIERS,
-    ENVIRONMENT
+    ENVIRONMENT,
+    COMMERCIAL
 }
