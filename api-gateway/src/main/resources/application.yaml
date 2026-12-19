@@ -7,31 +7,52 @@ spring:
     gateway:
       server:
         webflux:
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 15s
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOriginPatterns: ${GATEWAY_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders: "*"
+                exposedHeaders:
+                  - Content-Disposition
+                  - X-Request-Id
+                maxAge: 3600
           routes:
             - id: core
-              uri: http://localhost:8081
+              uri: ${CORE_URL:http://localhost:8081}
               predicates:
                 - Path=/api/core/**
               filters:
                 - StripPrefix=2
             - id: procurement
-              uri: http://localhost:8082
+              uri: ${PROCUREMENT_URL:http://localhost:8082}
               predicates:
                 - Path=/api/procurement/**
               filters:
                 - StripPrefix=2
             - id: sustainability
-              uri: http://localhost:8083
+              uri: ${SUSTAINABILITY_URL:http://localhost:8083}
               predicates:
                 - Path=/api/sustainability/**
               filters:
                 - StripPrefix=2
             - id: analytics
-              uri: http://localhost:8084
+              uri: ${ANALYTICS_URL:http://localhost:8084}
               predicates:
                 - Path=/api/analytics/**
               filters:
                 - StripPrefix=2
+              metadata:
+                response-timeout: 60000
 management:
   endpoints:
     web:
