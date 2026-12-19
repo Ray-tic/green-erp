@@ -14,8 +14,22 @@ spring:
     password: ${RABBITMQ_PASSWORD}
   jpa:
     open-in-view: false
+    hibernate:
+      ddl-auto: validate
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+analytics:
+  sources:
+    core-url: http://localhost:8081
+    procurement-url: http://localhost:8082
+    sustainability-url: http://localhost:8083
+  snapshot:
+    scheduled: true
+    interval-ms: 3600000
+    initial-delay-ms: 30000
+  report:
+    monthly-enabled: true
+    monthly-cron: "0 0 6 1 * *"

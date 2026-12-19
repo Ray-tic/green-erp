@@ -5,3 +5,5 @@ node_modules/
 .vscode/
 *.log
 deploy/helm/green-erp/values-light.yaml
+backups/
+*.csv

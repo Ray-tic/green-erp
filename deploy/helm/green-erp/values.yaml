@@ -1,4 +1,30 @@
 namespace: green-erp
+imagePullPolicy: IfNotPresent
+waitImage: busybox:1.37
+
+# Rolling Update sans pod supplémentaire : l'ancien pod s'arrête avant que le nouveau démarre, ce qui évite
+# deux JVM simultanées sur un poste de 8 Go, au prix d'une courte indisponibilité pendant la mise à jour.
+# Pour une mise à jour sans interruption, utiliser maxSurge: 1 et maxUnavailable: 0 (ressources suffisantes requises).
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 0
+    maxUnavailable: 1
+
+config:
+  JAVA_OPTS: "-XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k -XX:TieredStopAtLevel=1"
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+  CORE_URL: http://core-management:8081
+  PROCUREMENT_URL: http://procurement-management:8082
+  SUSTAINABILITY_URL: http://sustainability-management:8083
+  ANALYTICS_URL: http://analytics-reporting:8084
+  ANALYTICS_SOURCES_CORE_URL: http://core-management:8081
+  ANALYTICS_SOURCES_PROCUREMENT_URL: http://procurement-management:8082
+  ANALYTICS_SOURCES_SUSTAINABILITY_URL: http://sustainability-management:8083
+  GATEWAY_ALLOWED_ORIGINS: http://localhost:3000
 
 postgres:
   image: postgres:16
@@ -21,4 +47,85 @@ rabbitmq:
   password: changeme
   resources:
     requests: { memory: 256Mi, cpu: 100m }
-    limits: { memory: 512Mi, cpu: 500m }
+    limits: { memory: 640Mi, cpu: 1000m }
+
+applications:
+  core-management:
+    enabled: true
+    image: green-erp/core-management
+    tag: "0.1.0"
+    port: 8081
+    usesDatabase: true
+    usesRabbit: true
+    waitFor: ["postgres:5432", "rabbitmq:5672"]
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/green_core
+    resources:
+      requests: { memory: 256Mi, cpu: 100m }
+      limits: { memory: 512Mi, cpu: 1000m }
+
+  procurement-management:
+    enabled: true
+    image: green-erp/procurement-management
+    tag: "0.1.0"
+    port: 8082
+    usesDatabase: true
+    usesRabbit: true
+    waitFor: ["postgres:5432", "rabbitmq:5672"]
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/green_procurement
+    resources:
+      requests: { memory: 256Mi, cpu: 100m }
+      limits: { memory: 512Mi, cpu: 1000m }
+
+  sustainability-management:
+    enabled: true
+    image: green-erp/sustainability-management
+    tag: "0.1.0"
+    port: 8083
+    usesDatabase: true
+    usesRabbit: true
+    waitFor: ["postgres:5432", "rabbitmq:5672"]
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/green_sustainability
+    resources:
+      requests: { memory: 256Mi, cpu: 100m }
+      limits: { memory: 512Mi, cpu: 1000m }
+
+  analytics-reporting:
+    enabled: true
+    image: green-erp/analytics-reporting
+    tag: "0.1.0"
+    port: 8084
+    usesDatabase: true
+    usesRabbit: true
+    waitFor: ["postgres:5432", "rabbitmq:5672"]
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/green_analytics
+    resources:
+      requests: { memory: 256Mi, cpu: 100m }
+      limits: { memory: 512Mi, cpu: 1000m }
+
+  api-gateway:
+    enabled: true
+    image: green-erp/api-gateway
+    tag: "0.1.0"
+    port: 8080
+    resources:
+      requests: { memory: 192Mi, cpu: 100m }
+      limits: { memory: 384Mi, cpu: 1000m }
+
+  frontend:
+    enabled: true
+    kind: web
+    image: green-erp/frontend
+    tag: "0.1.0"
+    port: 8080
+    servicePort: 3000
+    runAsUser: 101
+    waitFor: ["api-gateway:8080"]
+    env:
+      GATEWAY_URL: http://api-gateway:8080
+    resources:
+      requests: { memory: 32Mi, cpu: 20m }
+      limits: { memory: 96Mi, cpu: 300m }
