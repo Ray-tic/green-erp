@@ -12,6 +12,7 @@ import com.greenerp.core.stock.StockService;
 import com.greenerp.core.warehouse.Warehouse;
 import com.greenerp.core.warehouse.WarehouseRepository;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -84,7 +85,7 @@ public class OrderService {
         requireActive(order.getWarehouse());
         order.getLines().forEach(line -> requireActive(line.getProduct()));
         order.setStatus(OrderStatus.CONFIRMED);
-        order.setConfirmedAt(Instant.now());
+        order.setConfirmedAt(now());
         return OrderDtos.Response.from(order);
     }
 
@@ -108,7 +109,7 @@ public class OrderService {
                     line.getProduct().getId(), order.getWarehouse().getId(), line.getQuantity(), reason, reference), user);
         }
         order.setStatus(OrderStatus.DELIVERED);
-        order.setDeliveredAt(Instant.now());
+        order.setDeliveredAt(now());
         return OrderDtos.Response.from(order);
     }
 
@@ -117,8 +118,14 @@ public class OrderService {
         CustomerOrder order = lock(id);
         requireTransition(order, OrderStatus.CANCELLED);
         order.setStatus(OrderStatus.CANCELLED);
-        order.setCancelledAt(Instant.now());
+        order.setCancelledAt(now());
         return OrderDtos.Response.from(order);
+    }
+
+    // PostgreSQL conserve les microsecondes : sans troncature, la réponse initiale (nanosecondes) et un rejeu
+    // (valeur relue en base) afficheraient deux dates différentes pour le même événement.
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     private CustomerOrder find(Long id) {

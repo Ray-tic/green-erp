@@ -30,6 +30,8 @@ const statusTones: Record<string, "ok" | "warn" | "danger" | "neutral"> = {
   DRAFT: "warn",
   CONFIRMED: "warn",
   DELIVERED: "ok",
+  ISSUED: "warn",
+  PAID: "ok",
   PARTIALLY_RECEIVED: "warn",
   OPEN: "danger",
   CANCELLED: "neutral",

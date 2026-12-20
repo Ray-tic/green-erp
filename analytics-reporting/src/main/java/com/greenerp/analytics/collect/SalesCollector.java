@@ -78,6 +78,27 @@ public class SalesCollector implements SectionCollector {
                     currency,
                     Json.text(product.get("productName")) + " — " + quantity + " " + Json.text(product.get("unit")) + " livrés"));
         }
+
+        addAmounts(kpis, "sales.invoiced_amount", summary.get("invoicedByCurrency"),
+                "Factures émises sur la période, hors annulées", "Aucune facture émise sur la période");
+        addAmounts(kpis, "sales.paid_amount", summary.get("paidByCurrency"),
+                "Paiements enregistrés sur la période", "Aucun paiement enregistré sur la période");
+        addAmounts(kpis, "sales.outstanding_amount", summary.get("outstandingByCurrency"),
+                "À la date de collecte : factures émises non payées", "Aucune facture en attente de paiement");
+        BigDecimal overdue = Json.decimal(summary.get("overdueInvoices"));
+        kpis.add(new KpiDraft("sales.overdue_invoices", null, overdue, "factures",
+                overdue == null ? "Donnée absente de la réponse du Core" : "À la date de collecte : échéance dépassée"));
         return kpis;
+    }
+
+    private static void addAmounts(List<KpiDraft> kpis, String metric, Object rows, String note, String noteWhenEmpty) {
+        List<Map<String, Object>> amounts = Json.maps(rows);
+        if (amounts.isEmpty()) {
+            kpis.add(new KpiDraft(metric, null, null, null, noteWhenEmpty));
+        }
+        for (Map<String, Object> amount : amounts) {
+            String currency = Json.text(amount.get("currency"));
+            kpis.add(new KpiDraft(metric, currency, Json.decimal(amount.get("amount")), currency, note));
+        }
     }
 }

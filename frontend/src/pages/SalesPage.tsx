@@ -2,8 +2,9 @@ import { useState } from "react";
 import { get, patch, post, put } from "../api";
 import { formatDateTime, formatMoney, formatNumber, queryString, toNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
-import type { Customer, PageResponse, Product, SalesOrder, SalesOrderStatus, Warehouse } from "../types";
+import type { Customer, Invoice, PageResponse, Product, SalesOrder, SalesOrderStatus, Warehouse } from "../types";
 import { Card, ErrorBanner, Field, Loading, StatusBadge, SuccessBanner } from "../ui";
+import InvoicesCard from "./InvoicesCard";
 
 interface LineDraft {
   productId: string;
@@ -200,14 +201,18 @@ function OrderForm({
 
 function OrdersTable({
   orders,
+  invoiceNumbers,
   busy,
   onEdit,
   onTransition,
+  onInvoice,
 }: {
   orders: SalesOrder[];
+  invoiceNumbers: Map<number, string>;
   busy: boolean;
   onEdit: (order: SalesOrder) => void;
   onTransition: (order: SalesOrder, transition: "confirm" | "deliver" | "cancel") => void;
+  onInvoice: (order: SalesOrder) => void;
 }) {
   return (
     <table>
@@ -252,6 +257,14 @@ function OrdersTable({
                     Livrer
                   </button>
                 )}
+                {order.status === "DELIVERED" &&
+                  (invoiceNumbers.has(order.id) ? (
+                    <span className="muted">{invoiceNumbers.get(order.id)}</span>
+                  ) : (
+                    <button disabled={busy} onClick={() => onInvoice(order)}>
+                      Facturer
+                    </button>
+                  ))}
                 {(order.status === "DRAFT" || order.status === "CONFIRMED") && (
                   <button className="secondary" disabled={busy} onClick={() => onTransition(order, "cancel")}>
                     Annuler
@@ -373,7 +386,22 @@ export default function SalesPage() {
     () => get<PageResponse<SalesOrder>>(`/core/customer-orders${queryString({ status: statusFilter, size: 20 })}`),
     [statusFilter],
   );
+  const invoices = useAsync(() => get<PageResponse<Invoice>>(`/core/invoices${queryString({ size: 20 })}`), []);
   const transition = useAction();
+
+  const invoiceNumbers = new Map<number, string>(
+    (invoices.data?.content ?? [])
+      .filter((invoice) => invoice.status !== "CANCELLED")
+      .map((invoice) => [invoice.orderId, invoice.number]),
+  );
+
+  async function issueInvoice(order: SalesOrder) {
+    if (
+      await transition.run(() => post("/core/invoices", { orderId: order.id }), `Commande ${order.number} facturée`)
+    ) {
+      await invoices.reload();
+    }
+  }
 
   async function runTransition(order: SalesOrder, step: "confirm" | "deliver" | "cancel") {
     const confirmations = {
@@ -395,7 +423,7 @@ export default function SalesPage() {
     }
   }
 
-  const error = customers.error ?? warehouses.error ?? products.error ?? orders.error;
+  const error = customers.error ?? warehouses.error ?? products.error ?? orders.error ?? invoices.error;
 
   return (
     <>
@@ -423,13 +451,16 @@ export default function SalesPage() {
       >
         <OrdersTable
           orders={orders.data?.content ?? []}
+          invoiceNumbers={invoiceNumbers}
           busy={transition.busy}
           onEdit={setEditing}
           onTransition={(order, step) => void runTransition(order, step)}
+          onInvoice={(order) => void issueInvoice(order)}
         />
         <ErrorBanner error={transition.error} />
         <SuccessBanner message={transition.done} />
       </Card>
+      <InvoicesCard invoices={invoices.data} onChanged={invoices.reload} />
       <OrderForm
         key={editing?.id ?? "new"}
         customers={customers.data ?? []}

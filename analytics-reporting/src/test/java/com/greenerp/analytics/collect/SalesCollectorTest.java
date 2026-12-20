@@ -38,6 +38,10 @@ class SalesCollectorTest {
         summary.put("topProducts", List.of(Map.of(
                 "currency", "EUR", "productReference", "P-001", "productName", "Palette",
                 "unit", "pcs", "quantity", 12.5, "revenue", 80.0)));
+        summary.put("invoicedByCurrency", List.of(Map.of("currency", "EUR", "amount", 90.0, "invoices", 2)));
+        summary.put("paidByCurrency", List.of(Map.of("currency", "EUR", "amount", 40.0, "invoices", 1)));
+        summary.put("outstandingByCurrency", List.of(Map.of("currency", "EUR", "amount", 50.0, "invoices", 1)));
+        summary.put("overdueInvoices", 1);
         when(core.object(SUMMARY_PATH)).thenReturn(summary);
 
         List<KpiDraft> kpis = new SalesCollector(core).collect(FROM, TO);
@@ -51,6 +55,10 @@ class SalesCollectorTest {
         assertThat(top.value()).isEqualByComparingTo("80");
         assertThat(top.unit()).isEqualTo("EUR");
         assertThat(top.note()).contains("Palette").contains("12.5 pcs");
+        assertThat(value(kpis, "sales.invoiced_amount", "EUR")).isEqualByComparingTo("90");
+        assertThat(value(kpis, "sales.paid_amount", "EUR")).isEqualByComparingTo("40");
+        assertThat(value(kpis, "sales.outstanding_amount", "EUR")).isEqualByComparingTo("50");
+        assertThat(value(kpis, "sales.overdue_invoices", null)).isEqualByComparingTo("1");
     }
 
     @Test
@@ -61,6 +69,10 @@ class SalesCollectorTest {
         summary.put("ordersCreatedByStatus", Map.of());
         summary.put("revenueByCurrency", List.of());
         summary.put("topProducts", List.of());
+        summary.put("invoicedByCurrency", List.of());
+        summary.put("paidByCurrency", List.of());
+        summary.put("outstandingByCurrency", List.of());
+        summary.put("overdueInvoices", 0);
         when(core.object(SUMMARY_PATH)).thenReturn(summary);
 
         List<KpiDraft> kpis = new SalesCollector(core).collect(FROM, TO);
@@ -71,6 +83,10 @@ class SalesCollectorTest {
         assertThat(kpi(kpis, "sales.average_order_value", null).value()).isNull();
         assertThat(kpi(kpis, "sales.top_products_revenue", null).value()).isNull();
         assertThat(value(kpis, "sales.delivered_orders", null)).isEqualByComparingTo("0");
+        assertThat(kpi(kpis, "sales.invoiced_amount", null).value()).isNull();
+        assertThat(kpi(kpis, "sales.paid_amount", null).note()).isEqualTo("Aucun paiement enregistré sur la période");
+        assertThat(kpi(kpis, "sales.outstanding_amount", null).value()).isNull();
+        assertThat(value(kpis, "sales.overdue_invoices", null)).isEqualByComparingTo("0");
     }
 
     private static BigDecimal value(List<KpiDraft> kpis, String metric, String dimension) {

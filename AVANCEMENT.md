@@ -1,6 +1,6 @@
 # GreenERP : suivi d'avancement
 
-**Date de mise à jour :** 19 décembre 2026
+**Date de mise à jour :** 20 décembre 2026
 **Référence :** Cahier des charges v1.0 (29 novembre 2026)
 **Branches :** une branche par lot (`feature/core-management`, `feature/analytics`, `feature/gateway`, `feature/containerization`, `feature/sales`), fusionnées dans `main` après validation du scénario du lot
 
@@ -20,8 +20,8 @@
 | API Gateway (routes, CORS, identifiant de requête, erreurs homogènes) | Validé |
 | Frontend React/TypeScript | Validé sur `http://localhost:3000` (sauf section Commercial, désormais alimentée par le module de ventes) |
 | Conteneurisation et déploiement Helm des six applications | Validé, fusionné dans `main` |
-| Clients et commandes clients (module de ventes) | **Généré, tests unitaires écrits ; à valider** (`test-sales-scenario.ps1`) |
-| Factures | Hors périmètre de cette version |
+| Clients et commandes clients (module de ventes) | Validé par scénario (`test-sales-scenario.ps1`), tests unitaires et validation de la plateforme |
+| Factures (émission, paiement, annulation, indicateurs) | **Générées, tests unitaires écrits ; à valider** (`test-invoicing-scenario.ps1`) |
 
 ---
 
@@ -31,7 +31,7 @@
 |---|---|---|
 | 1 | Cadrage | Fait |
 | 2 | Socle technique | Fait |
-| 3 | Gestion centrale (Core Management) | Stock validé ; clients et commandes clients générés, à valider ; factures à faire |
+| 3 | Gestion centrale (Core Management) | Stock, clients et commandes clients validés ; factures générées, à valider ; emplacements de stockage à faire |
 | 4 | Approvisionnement | Lot 1 validé ; évaluation des fournisseurs et livraisons à faire |
 | 5 | Durabilité | Validé, y compris le lien avec les achats |
 | 6 | Analytics | Validé |
@@ -68,7 +68,8 @@
 | 14-15 déc. | Reprise du projet, JDK 21, Actuator ; Core Management complet ; Procurement ; scénario de réapprovisionnement de bout en bout |
 | 16-17 déc. | Sustainability ; lien achats → CO₂e (`GoodsReceived` v2) ; Analytics avec test de résilience |
 | 17-18 déc. | API Gateway (routage, CORS, identifiant de requête, erreurs homogènes) ; frontend ; conteneurisation et chart Helm complet |
-| 19 déc. | Frontend et conteneurisation validés, fusionnés dans `main` ; module de ventes (Core V2, section Commercial d'Analytics, page Ventes) |
+| 19 déc. | Frontend et conteneurisation validés, fusionnés dans `main` ; module de ventes (Core V2, section Commercial d'Analytics, page Ventes), validé par scénario |
+| 20 déc. | Factures (Core V3), indicateurs de facturation dans Analytics, carte « Factures » dans la page Ventes |
 
 ---
 
@@ -189,9 +190,26 @@ Correspondance avec le cahier des charges : Produit = `product`, Catégorie = `c
 | Frontend | Page « Ventes » : commandes (filtre, création, modification, confirmation, livraison, annulation), clients |
 | Tests | `OrderServiceTest`, `OrderStatusTest`, `SalesSummaryServiceTest`, rejeu de sortie dans `StockServiceTest`, `SalesCollectorTest`, tests du tableau de bord et du CSV ; 2 tests frontend ; scénario `scripts/test-sales-scenario.ps1` |
 
-Choix à confirmer : la sortie de stock se fait à la livraison (pas de réservation à la confirmation), le prix unitaire est saisi sur chaque ligne (le produit n'a pas de prix catalogue), pas de facture dans cette version.
+Choix retenus : la sortie de stock se fait à la livraison (pas de réservation à la confirmation) et le prix unitaire est saisi sur chaque ligne (le produit n'a pas de prix catalogue). Une commande livrée correspond à la « Vente » du cahier des charges.
 
-### 5.11 Conteneurisation et Helm
+### 5.11 Factures (Core Management V3)
+
+| Domaine | Contenu |
+|---|---|
+| Base | Migration Flyway `V3__invoices.sql` : `invoice`, `invoice_line`, séquence `FAC-000001` ; index unique partiel : une seule facture non annulée par commande |
+| Émission | `POST /invoices` depuis une commande **livrée** uniquement ; copie figée du client, du montant et des lignes (un changement de produit ou de client ne modifie pas une facture émise) ; échéance à 30 jours par défaut ou `paymentTermsDays` (0 à 365) |
+| Idempotence | Refacturer une commande déjà facturée renvoie la facture existante (HTTP 200 au lieu de 201) ; la commande est verrouillée pendant l'émission |
+| Cycle de vie | ISSUED, PAID, CANCELLED ; paiement rejouable sans changer la date de paiement ; une facture payée ne s'annule pas ; annuler une facture permet d'en émettre une nouvelle pour la même commande |
+| Retard | Indicateur `overdue` calculé (facture émise dont l'échéance est dépassée), jamais stocké |
+| Clients | Désactivation refusée s'il reste des factures émises non payées |
+| Synthèse | `GET /sales/summary` complété : montants facturés (période, hors annulées), encaissés (période), reste à encaisser et factures en retard (à la date de collecte), par devise |
+| Analytics | `sales.invoiced_amount`, `sales.paid_amount`, `sales.outstanding_amount`, `sales.overdue_invoices` ; sans facture : valeur nulle avec note, jamais zéro ; aucun changement de migration Analytics |
+| Frontend | Bouton « Facturer » sur les commandes livrées, carte « Factures » (statut, retard, paiement, annulation) |
+| Tests | `InvoiceServiceTest`, `InvoiceStatusTest`, `SalesSummaryServiceTest` complété, `SalesCollectorTest` complété, 1 test frontend ; scénario `scripts/test-invoicing-scenario.ps1` |
+
+Hors périmètre : avoirs, TVA et mentions légales, numérotation sans trou, export PDF des factures, paiements partiels.
+
+### 5.12 Conteneurisation et Helm
 
 | Domaine | Contenu |
 |---|---|
@@ -208,8 +226,8 @@ Choix à confirmer : la sortie de stock se fait à la livraison (pas de réserva
 
 ### 6.1 Fonctionnel
 
-- Factures, avoirs et retours de marchandises ; réservation de stock à la confirmation d'une commande ; prix catalogue des produits.
-- Emplacements de stockage au sein d'un entrepôt.
+- Avoirs, TVA, paiements partiels, export PDF des factures et numérotation sans trou ; retours de marchandises ; réservation de stock à la confirmation d'une commande ; prix catalogue des produits.
+- Emplacements de stockage au sein d'un entrepôt (dernier point de la phase 3).
 - Évaluation des fournisseurs, suivi des livraisons, informations de provenance des produits.
 - Annulation d'une commande d'achat : la demande reste au statut ORDERED ; une commande par demande, un produit par commande.
 - Export PDF des rapports (CSV seul pour l'instant).
@@ -232,12 +250,12 @@ Choix à confirmer : la sortie de stock se fait à la livraison (pas de réserva
 
 ## 7. Prochaines étapes
 
-1. Compiler et tester : `.\mvnw test` dans `core-management` et `analytics-reporting`, puis `npm test` dans `frontend`.
-2. Valider le scénario de ventes : `.\scripts\test-sales-scenario.ps1`.
+1. Compiler et tester : `.\mvnw test` dans `core-management` (37 tests unitaires) et `analytics-reporting` (22), puis `npm test` dans `frontend` (16).
+2. Valider la facturation : `.\scripts\test-invoicing-scenario.ps1`.
 3. Reconstruire les images (`core-management`, `analytics-reporting`, `frontend`) et redéployer : `.\scripts\deploy-local.ps1`, puis `.\scripts\test-platform.ps1 -Upgrade`.
-4. Dans l'interface, cliquer sur « Actualiser les données » : la section Commercial est vide tant qu'aucun instantané n'a été collecté après la mise à jour.
-5. Fusionner `feature/sales` dans `main` (Pull Request).
-6. Compléments : évaluation des fournisseurs, factures, OpenAPI, Testcontainers, CI avec GitHub Actions.
+4. Dans l'interface, cliquer sur « Actualiser les données » pour voir les indicateurs de facturation.
+5. Fusionner `feature/invoicing` dans `main` (Pull Request).
+6. Compléments : emplacements de stockage (fin de la phase 3), évaluation des fournisseurs et suivi des livraisons (phase 4), OpenAPI, Testcontainers, CI avec GitHub Actions.
 
 ---
 

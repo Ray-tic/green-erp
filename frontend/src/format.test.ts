@@ -52,4 +52,10 @@ describe("format", () => {
     expect(statusLabel("DELIVERED")).toBe("Livrée");
     expect(statusLabel("DRAFT")).toBe("Brouillon");
   });
+
+  it("labels the invoice metrics and statuses", () => {
+    expect(metricLabel("sales.outstanding_amount")).toBe("Reste à encaisser");
+    expect(statusLabel("ISSUED")).toBe("Émise");
+    expect(statusLabel("PAID")).toBe("Payée");
+  });
 });
