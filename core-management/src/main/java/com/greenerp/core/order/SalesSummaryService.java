@@ -1,6 +1,8 @@
 package com.greenerp.core.order;
 
 import com.greenerp.core.common.BusinessRuleException;
+import com.greenerp.core.invoice.InvoiceRepository;
+import com.greenerp.core.invoice.InvoiceStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -23,6 +25,7 @@ public class SalesSummaryService {
     static final int TOP_PRODUCTS_PER_CURRENCY = 5;
 
     private final CustomerOrderRepository orderRepository;
+    private final InvoiceRepository invoiceRepository;
 
     @Transactional(readOnly = true)
     public SalesSummaryDtos.Summary summarize(LocalDate from, LocalDate to) {
@@ -40,7 +43,20 @@ public class SalesSummaryService {
                 orderRepository.countByStatusIn(OrderStatus.OPEN),
                 delivered.size(),
                 revenueByCurrency(delivered),
-                topProducts(delivered));
+                topProducts(delivered),
+                amounts(invoiceRepository.totalsIssuedBetween(from, to, InvoiceStatus.CANCELLED)),
+                amounts(invoiceRepository.totalsPaidBetween(InvoiceStatus.PAID, start, end)),
+                amounts(invoiceRepository.totalsByStatus(InvoiceStatus.ISSUED)),
+                invoiceRepository.countByStatusAndDueOnBefore(InvoiceStatus.ISSUED, LocalDate.now(ZoneOffset.UTC)));
+    }
+
+    // Facturé et payé sont bornés à la période ; le solde à encaisser et les retards sont à la date de collecte.
+    private static List<SalesSummaryDtos.InvoiceAmount> amounts(List<Object[]> rows) {
+        return rows.stream()
+                .map(row -> new SalesSummaryDtos.InvoiceAmount(
+                        (String) row[0], (BigDecimal) row[1], ((Number) row[2]).longValue()))
+                .sorted(Comparator.comparing(SalesSummaryDtos.InvoiceAmount::currency))
+                .toList();
     }
 
     private Map<OrderStatus, Long> createdByStatus(Instant start, Instant end) {

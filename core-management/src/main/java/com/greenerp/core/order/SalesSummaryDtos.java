@@ -23,6 +23,9 @@ public final class SalesSummaryDtos {
             BigDecimal revenue) {
     }
 
+    public record InvoiceAmount(String currency, BigDecimal amount, long invoices) {
+    }
+
     public record Summary(
             LocalDate from,
             LocalDate to,
@@ -30,6 +33,10 @@ public final class SalesSummaryDtos {
             long openOrders,
             long deliveredOrders,
             List<Revenue> revenueByCurrency,
-            List<TopProduct> topProducts) {
+            List<TopProduct> topProducts,
+            List<InvoiceAmount> invoicedByCurrency,
+            List<InvoiceAmount> paidByCurrency,
+            List<InvoiceAmount> outstandingByCurrency,
+            long overdueInvoices) {
     }
 }

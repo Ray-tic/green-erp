@@ -104,6 +104,37 @@ export interface SalesOrder {
   lines: SalesOrderLine[];
 }
 
+export type InvoiceStatus = "ISSUED" | "PAID" | "CANCELLED";
+
+export interface InvoiceLine {
+  id: number;
+  productReference: string;
+  productName: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface Invoice {
+  id: number;
+  number: string;
+  orderId: number;
+  orderNumber: string;
+  customerId: number;
+  customerName: string;
+  status: InvoiceStatus;
+  overdue: boolean;
+  currency: string;
+  totalAmount: number;
+  issuedOn: string;
+  dueOn: string;
+  paidAt: string | null;
+  cancelledAt: string | null;
+  createdBy: string;
+  lines: InvoiceLine[];
+}
+
 export interface Supplier {
   id: number;
   name: string;

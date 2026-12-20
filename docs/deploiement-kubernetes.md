@@ -111,6 +111,14 @@ Après la mise à jour des images `core-management`, `analytics-reporting` et `f
     -AnalyticsUrl http://localhost:8080/api/analytics
 ```
 
+Le scénario de facturation s'exécute de la même façon (l'adresse de la passerelle est la valeur par défaut) :
+
+```powershell
+.\scripts\test-invoicing-scenario.ps1
+```
+
+Les migrations `V3` du Core (tables `invoice` et `invoice_line`) s'appliquent au démarrage du pod `core-management`.
+
 Si un pod du Core ne démarre pas après la mise à jour, consulter `kubectl logs deploy/core-management -n green-erp` :
 une erreur Flyway ou de validation Hibernate y apparaît en premier.
 

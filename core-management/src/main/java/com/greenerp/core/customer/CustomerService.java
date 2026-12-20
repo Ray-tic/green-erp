@@ -3,6 +3,8 @@ package com.greenerp.core.customer;
 import com.greenerp.core.common.BusinessRuleException;
 import com.greenerp.core.common.ConflictException;
 import com.greenerp.core.common.NotFoundException;
+import com.greenerp.core.invoice.InvoiceRepository;
+import com.greenerp.core.invoice.InvoiceStatus;
 import com.greenerp.core.order.CustomerOrderRepository;
 import com.greenerp.core.order.OrderStatus;
 import java.util.List;
@@ -16,6 +18,7 @@ public class CustomerService {
 
     private final CustomerRepository customerRepository;
     private final CustomerOrderRepository orderRepository;
+    private final InvoiceRepository invoiceRepository;
 
     @Transactional(readOnly = true)
     public List<CustomerDtos.Response> list() {
@@ -52,6 +55,9 @@ public class CustomerService {
         Customer customer = find(id);
         if (orderRepository.existsByCustomerIdAndStatusIn(id, OrderStatus.OPEN)) {
             throw new BusinessRuleException("Impossible de désactiver un client qui a des commandes en cours");
+        }
+        if (invoiceRepository.existsByCustomerIdAndStatus(id, InvoiceStatus.ISSUED)) {
+            throw new BusinessRuleException("Impossible de désactiver un client qui a des factures non payées");
         }
         customer.setActive(false);
         return CustomerDtos.Response.from(customer);

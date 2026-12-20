@@ -7,6 +7,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import com.greenerp.core.common.BusinessRuleException;
+import com.greenerp.core.invoice.InvoiceRepository;
+import com.greenerp.core.invoice.InvoiceStatus;
 import com.greenerp.core.product.Product;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -26,6 +28,8 @@ class SalesSummaryServiceTest {
 
     @Mock
     private CustomerOrderRepository orderRepository;
+    @Mock
+    private InvoiceRepository invoiceRepository;
 
     @InjectMocks
     private SalesSummaryService service;
@@ -93,6 +97,39 @@ class SalesSummaryServiceTest {
 
         assertThat(summary.ordersCreatedByStatus()).containsEntry(OrderStatus.CONFIRMED, 4L);
         assertThat(summary.openOrders()).isEqualTo(6);
+    }
+
+    @Test
+    void invoicedPaidAndOutstandingAmountsAreReportedPerCurrency() {
+        givenDelivered();
+        when(invoiceRepository.totalsIssuedBetween(FROM, TO, InvoiceStatus.CANCELLED))
+                .thenReturn(List.<Object[]>of(new Object[] {"USD", new BigDecimal("20.00"), 1L}, new Object[] {"EUR", new BigDecimal("150.00"), 2L}));
+        when(invoiceRepository.totalsPaidBetween(eq(InvoiceStatus.PAID), any(), any()))
+                .thenReturn(List.<Object[]>of(new Object[] {"EUR", new BigDecimal("50.00"), 1L}));
+        when(invoiceRepository.totalsByStatus(InvoiceStatus.ISSUED))
+                .thenReturn(List.<Object[]>of(new Object[] {"EUR", new BigDecimal("100.00"), 1L}));
+        when(invoiceRepository.countByStatusAndDueOnBefore(eq(InvoiceStatus.ISSUED), any())).thenReturn(1L);
+
+        SalesSummaryDtos.Summary summary = service.summarize(FROM, TO);
+
+        assertThat(summary.invoicedByCurrency()).extracting(SalesSummaryDtos.InvoiceAmount::currency).containsExactly("EUR", "USD");
+        assertThat(summary.invoicedByCurrency().get(0).amount()).isEqualByComparingTo("150.00");
+        assertThat(summary.invoicedByCurrency().get(0).invoices()).isEqualTo(2);
+        assertThat(summary.paidByCurrency().get(0).amount()).isEqualByComparingTo("50.00");
+        assertThat(summary.outstandingByCurrency().get(0).amount()).isEqualByComparingTo("100.00");
+        assertThat(summary.overdueInvoices()).isEqualTo(1);
+    }
+
+    @Test
+    void periodWithoutInvoiceHasNoInvoiceAmountRows() {
+        givenDelivered();
+
+        SalesSummaryDtos.Summary summary = service.summarize(FROM, TO);
+
+        assertThat(summary.invoicedByCurrency()).isEmpty();
+        assertThat(summary.paidByCurrency()).isEmpty();
+        assertThat(summary.outstandingByCurrency()).isEmpty();
+        assertThat(summary.overdueInvoices()).isZero();
     }
 
     @Test
