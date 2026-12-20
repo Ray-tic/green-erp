@@ -198,7 +198,83 @@ export interface Comparison {
 
 export type OrderStatus = "CREATED" | "SENT" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CANCELLED";
 
+export type DeliveryStatus = "PLANNED" | "IN_TRANSIT" | "DELIVERED" | "CANCELLED";
+
+export interface Delivery {
+  id: number;
+  purchaseOrderId: number;
+  supplierName: string;
+  productReference: string;
+  unit: string;
+  quantity: number;
+  carrier: string | null;
+  trackingReference: string | null;
+  status: DeliveryStatus;
+  expectedOn: string;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  late: boolean;
+  delayDays: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface EvaluationCriterion {
+  code: string;
+  label: string;
+  score: number | null;
+  weight: number;
+  basis: string;
+}
+
+export interface SupplierEvaluation {
+  supplierId: number;
+  supplierName: string;
+  active: boolean;
+  overallScore: number | null;
+  criteria: EvaluationCriterion[];
+  missingCriteria: string[];
+  counts: {
+    ordersEngaged: number;
+    ordersReceived: number;
+    ordersCancelled: number;
+    ordersOnTime: number;
+    ordersLate: number;
+    averageDelayDays: number | null;
+    ratingsCount: number;
+    averageRating: number | null;
+    ordersWithEnvironmentalData: number;
+    ordersWithoutEnvironmentalData: number;
+  };
+}
+
+export interface ProvenanceLine {
+  purchaseOrderId: number;
+  supplierName: string;
+  originCountry: string;
+  transportMode: string;
+  co2ePerUnitKg: number | null;
+  dataQuality: "DECLARED" | "ESTIMATED" | "VERIFIED" | null;
+  receivedQuantity: number;
+  unit: string;
+  lastReceivedAt: string | null;
+  lotReferences: string[];
+}
+
+export interface Provenance {
+  productId: number;
+  productReference: string | null;
+  unit: string | null;
+  totalReceived: number;
+  byOrigin: { originCountry: string; quantity: number; sharePercent: number }[];
+  lines: ProvenanceLine[];
+}
+
 export interface PurchaseOrder {
+  supplierId: number;
+  leadTimeDays: number | null;
+  sentAt: string | null;
+  expectedDeliveryOn: string | null;
   id: number;
   supplierName: string;
   productReference: string;

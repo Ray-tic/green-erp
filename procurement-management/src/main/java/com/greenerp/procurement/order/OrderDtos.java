@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
 public final class OrderDtos {
 
@@ -26,7 +27,9 @@ public final class OrderDtos {
             BigDecimal quantity,
             @Size(max = 100, message = "La référence client ne doit pas dépasser 100 caractères")
             String clientReference,
-            @Size(max = 255, message = "La note ne doit pas dépasser 255 caractères") String note) {
+            @Size(max = 255, message = "La note ne doit pas dépasser 255 caractères") String note,
+            Long deliveryId,
+            @Size(max = 100, message = "Le numéro de lot ne doit pas dépasser 100 caractères") String lotReference) {
     }
 
     public record Response(
@@ -51,7 +54,10 @@ public final class OrderDtos {
             Long destinationWarehouseId,
             OrderStatus status,
             String createdBy,
-            Instant createdAt) {
+            Instant createdAt,
+            Integer leadTimeDays,
+            Instant sentAt,
+            LocalDate expectedDeliveryOn) {
 
         public static Response from(PurchaseOrder order) {
             return new Response(
@@ -76,7 +82,10 @@ public final class OrderDtos {
                     order.getDestinationWarehouseId(),
                     order.getStatus(),
                     order.getCreatedBy(),
-                    order.getCreatedAt());
+                    order.getCreatedAt(),
+                    order.getLeadTimeDays(),
+                    order.getSentAt(),
+                    order.getExpectedDeliveryOn());
         }
     }
 
@@ -87,7 +96,9 @@ public final class OrderDtos {
             String clientReference,
             String note,
             String receivedBy,
-            Instant receivedAt) {
+            Instant receivedAt,
+            Long deliveryId,
+            String lotReference) {
 
         public static ReceptionResponse from(Reception reception) {
             return new ReceptionResponse(
@@ -97,7 +108,9 @@ public final class OrderDtos {
                     reception.getClientReference(),
                     reception.getNote(),
                     reception.getReceivedBy(),
-                    reception.getReceivedAt());
+                    reception.getReceivedAt(),
+                    reception.getDelivery() == null ? null : reception.getDelivery().getId(),
+                    reception.getLotReference());
         }
     }
 }

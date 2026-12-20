@@ -20,6 +20,7 @@ public class ProcurementCollector implements SectionCollector {
     private static final List<String> REQUEST_STATUSES = List.of("PENDING_VALIDATION", "VALIDATED", "ORDERED", "CANCELLED");
     private static final List<String> ORDER_STATUSES =
             List.of("CREATED", "SENT", "PARTIALLY_RECEIVED", "RECEIVED", "CANCELLED");
+    private static final List<String> DELIVERY_STATUSES = List.of("PLANNED", "IN_TRANSIT", "DELIVERED", "CANCELLED");
     private static final Set<String> OPEN_ORDER_STATUSES = Set.of("CREATED", "SENT", "PARTIALLY_RECEIVED");
     private static final String CANCELLED = "CANCELLED";
 
@@ -43,6 +44,7 @@ public class ProcurementCollector implements SectionCollector {
     public List<KpiDraft> collect(LocalDate from, LocalDate to) {
         List<Map<String, Object>> requests = procurement.list("/purchase-requests");
         List<Map<String, Object>> orders = procurement.list("/purchase-orders");
+        List<Map<String, Object>> deliveries = procurement.list("/deliveries");
 
         List<KpiDraft> kpis = new ArrayList<>();
         countByStatus(requests, REQUEST_STATUSES).forEach((status, count) ->
@@ -52,6 +54,12 @@ public class ProcurementCollector implements SectionCollector {
         kpis.add(KpiDraft.count("procurement.open_orders", null,
                 orders.stream().filter(order -> OPEN_ORDER_STATUSES.contains(Json.text(order.get("status")))).count(),
                 "commandes"));
+
+        countByStatus(deliveries, DELIVERY_STATUSES).forEach((status, count) ->
+                kpis.add(KpiDraft.count("procurement.deliveries_by_status", status, count, "livraisons")));
+        kpis.add(new KpiDraft("procurement.deliveries_late", null,
+                BigDecimal.valueOf(deliveries.stream().filter(delivery -> Json.bool(delivery.get("late"))).count()),
+                "livraisons", "Livraisons planifiées ou en transit dont la date prévue est dépassée"));
 
         Map<AmountKey, BigDecimal> amounts = new LinkedHashMap<>();
         for (Map<String, Object> order : orders) {

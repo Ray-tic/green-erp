@@ -119,6 +119,17 @@ Le scénario de facturation s'exécute de la même façon (l'adresse de la passe
 
 Les migrations `V3` du Core (tables `invoice` et `invoice_line`) s'appliquent au démarrage du pod `core-management`.
 
+Le scénario de livraison et d'évaluation des fournisseurs (phase 4) s'exécute de la même façon :
+
+```powershell
+.\scripts\test-delivery-scenario.ps1
+```
+
+La migration `V3` de Procurement s'applique au démarrage du pod `procurement-management`. Les pondérations de
+l'évaluation des fournisseurs se règlent par variables d'environnement du déploiement (valeurs par défaut :
+`PROCUREMENT_EVALUATION_PUNCTUALITYWEIGHT=0.4`, `PROCUREMENT_EVALUATION_QUALITYWEIGHT=0.4`,
+`PROCUREMENT_EVALUATION_ENVIRONMENTWEIGHT=0.2` ; un poids à 0 désactive le critère).
+
 Si un pod du Core ne démarre pas après la mise à jour, consulter `kubectl logs deploy/core-management -n green-erp` :
 une erreur Flyway ou de validation Hibernate y apparaît en premier.
 

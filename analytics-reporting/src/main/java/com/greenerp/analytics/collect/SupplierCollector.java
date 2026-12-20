@@ -63,7 +63,22 @@ public class SupplierCollector implements SectionCollector {
             kpis.add(KpiDraft.count("suppliers.offers_with_environmental_data", supplier, stats.withEnvironmentalData, "offres"));
             kpis.add(KpiDraft.count("suppliers.offers_environmental_verified", supplier, stats.verified, "offres"));
         });
+        addEvaluations(kpis);
         return kpis;
+    }
+
+    private void addEvaluations(List<KpiDraft> kpis) {
+        for (Map<String, Object> evaluation : procurement.list("/suppliers/evaluations")) {
+            String supplier = Json.text(evaluation.get("supplierName"));
+            BigDecimal score = Json.decimal(evaluation.get("overallScore"));
+            kpis.add(new KpiDraft("suppliers.evaluation_score", supplier, score, "points sur 100",
+                    score == null ? "Aucune donnée d'évaluation" : "Critères disponibles uniquement, poids renormalisés"));
+            Map<String, Object> counts = Json.map(evaluation.get("counts"));
+            kpis.add(KpiDraft.count("suppliers.orders_late", supplier, Json.longValue(counts.get("ordersLate")), "commandes"));
+            BigDecimal averageRating = Json.decimal(counts.get("averageRating"));
+            kpis.add(new KpiDraft("suppliers.average_rating", supplier, averageRating, "sur 5",
+                    averageRating == null ? "Aucune note enregistrée" : null));
+        }
     }
 
     private static final class Stats {

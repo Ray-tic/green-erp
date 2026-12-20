@@ -1,5 +1,6 @@
 package com.greenerp.procurement.order;
 
+import com.greenerp.procurement.delivery.Delivery;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -50,6 +51,13 @@ public class Reception {
 
     @Column(name = "event_published_at")
     private Instant eventPublishedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "delivery_id")
+    private Delivery delivery;
+
+    @Column(name = "lot_reference", length = 100)
+    private String lotReference;
 
 
     @PrePersist
@@ -122,6 +130,22 @@ public class Reception {
 
     public void setEventId(UUID eventId) {
         this.eventId = eventId;
+    }
+
+    public Delivery getDelivery() {
+        return delivery;
+    }
+
+    public void setDelivery(Delivery delivery) {
+        this.delivery = delivery;
+    }
+
+    public String getLotReference() {
+        return lotReference;
+    }
+
+    public void setLotReference(String lotReference) {
+        this.lotReference = lotReference;
     }
 
     public Instant getEventPublishedAt() {
