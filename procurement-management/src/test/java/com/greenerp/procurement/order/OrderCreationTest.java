@@ -32,6 +32,8 @@ class OrderCreationTest {
     private ReceptionRepository receptionRepository;
     @Mock
     private SupplierOfferRepository offerRepository;
+    @Mock
+    private com.greenerp.procurement.delivery.DeliveryRepository deliveryRepository;
 
     @InjectMocks
     private OrderService orderService;

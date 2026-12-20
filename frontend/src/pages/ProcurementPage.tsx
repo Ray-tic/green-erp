@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { get, patch, post } from "../api";
-import { formatDateTime, formatNumber, formatQuantity, qualityLabel, queryString, toNumber } from "../format";
+import { formatDate, formatDateTime, formatNumber, formatQuantity, qualityLabel, queryString, toNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
-import type { Comparison, Offer, PurchaseOrder, PurchaseRequest, Supplier, Warehouse } from "../types";
+import type { Comparison, Delivery, Offer, PurchaseOrder, PurchaseRequest, Supplier, Warehouse } from "../types";
 import { Badge, Card, ErrorBanner, Field, Loading, Missing, StatusBadge, SuccessBanner } from "../ui";
+import DeliveriesCard from "./DeliveriesCard";
+import ProvenanceCard from "./ProvenanceCard";
+import SupplierEvaluationCard from "./SupplierEvaluationCard";
 
 function OfferForm({ request, suppliers, onDone }: { request: PurchaseRequest; suppliers: Supplier[]; onDone: () => void }) {
   const form = useFields({
@@ -308,13 +311,29 @@ function RequestsCard({
   );
 }
 
-function ReceptionForm({ order, onDone }: { order: PurchaseOrder; onDone: () => void }) {
-  const form = useFields({ quantity: "", clientReference: "" });
+function ReceptionForm({
+  order,
+  deliveries,
+  onDone,
+}: {
+  order: PurchaseOrder;
+  deliveries: Delivery[];
+  onDone: () => void;
+}) {
+  const form = useFields({ quantity: "", clientReference: "", deliveryId: "", lotReference: "" });
+  const activeDeliveries = deliveries.filter(
+    (delivery) => delivery.purchaseOrderId === order.id && (delivery.status === "PLANNED" || delivery.status === "IN_TRANSIT"),
+  );
   const action = useAction();
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const body = { quantity: toNumber(form.values.quantity), clientReference: form.values.clientReference || undefined };
+    const body = {
+      quantity: toNumber(form.values.quantity),
+      clientReference: form.values.clientReference || undefined,
+      deliveryId: form.values.deliveryId ? Number(form.values.deliveryId) : undefined,
+      lotReference: form.values.lotReference || undefined,
+    };
     if (await action.run(() => post(`/procurement/purchase-orders/${order.id}/receptions`, body), "Réception enregistrée")) {
       form.reset();
       onDone();
@@ -329,6 +348,19 @@ function ReceptionForm({ order, onDone }: { order: PurchaseOrder; onDone: () => 
       <Field label="N° de bon de livraison (évite les doublons)">
         <input {...form.bind("clientReference")} maxLength={100} />
       </Field>
+      <Field label="Livraison concernée">
+        <select {...form.bind("deliveryId")}>
+          <option value="">Aucune</option>
+          {activeDeliveries.map((delivery) => (
+            <option key={delivery.id} value={delivery.id}>
+              N° {delivery.id} — {formatNumber(delivery.quantity)} {delivery.unit}, prévue le {formatDate(delivery.expectedOn)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="N° de lot (traçabilité)">
+        <input {...form.bind("lotReference")} maxLength={100} />
+      </Field>
       <button disabled={action.busy}>Réceptionner</button>
       <ErrorBanner error={action.error} />
       <SuccessBanner message={action.done} />
@@ -336,7 +368,15 @@ function ReceptionForm({ order, onDone }: { order: PurchaseOrder; onDone: () => 
   );
 }
 
-function OrdersCard({ orders, onChanged }: { orders: PurchaseOrder[]; onChanged: () => void }) {
+function OrdersCard({
+  orders,
+  deliveries,
+  onChanged,
+}: {
+  orders: PurchaseOrder[];
+  deliveries: Delivery[];
+  onChanged: () => void;
+}) {
   const action = useAction();
   const [receivingId, setReceivingId] = useState<number | null>(null);
 
@@ -360,6 +400,7 @@ function OrdersCard({ orders, onChanged }: { orders: PurchaseOrder[]; onChanged:
             <th className="num">Reçu</th>
             <th className="num">Montant</th>
             <th>CO₂e</th>
+            <th>Livraison prévue</th>
             <th>Statut</th>
             <th />
           </tr>
@@ -385,6 +426,13 @@ function OrdersCard({ orders, onChanged }: { orders: PurchaseOrder[]; onChanged:
                 )}
               </td>
               <td>
+                {order.expectedDeliveryOn ? (
+                  formatDate(order.expectedDeliveryOn)
+                ) : (
+                  <Missing note="La date prévue est calculée à l'envoi de la commande" />
+                )}
+              </td>
+              <td>
                 <StatusBadge status={order.status} />
               </td>
               <td className="row-actions">
@@ -406,7 +454,7 @@ function OrdersCard({ orders, onChanged }: { orders: PurchaseOrder[]; onChanged:
           ))}
           {orders.length === 0 && (
             <tr>
-              <td colSpan={9} className="muted">
+              <td colSpan={10} className="muted">
                 Aucune commande.
               </td>
             </tr>
@@ -417,6 +465,7 @@ function OrdersCard({ orders, onChanged }: { orders: PurchaseOrder[]; onChanged:
         <ReceptionForm
           key={order.id}
           order={order}
+          deliveries={deliveries}
           onDone={() => {
             setReceivingId(null);
             onChanged();
@@ -482,6 +531,7 @@ export default function ProcurementPage() {
   const requests = useAsync(() => get<PurchaseRequest[]>("/procurement/purchase-requests"), []);
   const orders = useAsync(() => get<PurchaseOrder[]>("/procurement/purchase-orders"), []);
   const suppliers = useAsync(() => get<Supplier[]>("/procurement/suppliers"), []);
+  const deliveries = useAsync(() => get<Delivery[]>("/procurement/deliveries"), []);
   const warehouses = useAsync(() => get<Warehouse[]>("/core/warehouses"), []);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [offersVersion, setOffersVersion] = useState(0);
@@ -490,6 +540,7 @@ export default function ProcurementPage() {
   const reloadRequestsAndOrders = () => {
     void requests.reload();
     void orders.reload();
+    void deliveries.reload();
   };
 
   return (
@@ -497,7 +548,7 @@ export default function ProcurementPage() {
       <div className="page-header">
         <h1>Approvisionnement</h1>
       </div>
-      <ErrorBanner error={requests.error ?? orders.error ?? suppliers.error ?? warehouses.error} />
+      <ErrorBanner error={requests.error ?? orders.error ?? suppliers.error ?? warehouses.error ?? deliveries.error} />
       <Loading loading={requests.loading && !requests.data} />
       <RequestsCard
         requests={requests.data ?? []}
@@ -526,8 +577,11 @@ export default function ProcurementPage() {
           )}
         </Card>
       )}
-      <OrdersCard orders={orders.data ?? []} onChanged={reloadRequestsAndOrders} />
+      <OrdersCard orders={orders.data ?? []} deliveries={deliveries.data ?? []} onChanged={reloadRequestsAndOrders} />
+      <DeliveriesCard orders={orders.data ?? []} deliveries={deliveries.data ?? []} onChanged={reloadRequestsAndOrders} />
       <SuppliersCard suppliers={suppliers.data ?? []} onChanged={() => void suppliers.reload()} />
+      <SupplierEvaluationCard suppliers={suppliers.data ?? []} orders={orders.data ?? []} />
+      <ProvenanceCard />
     </>
   );
 }

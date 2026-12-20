@@ -2,12 +2,18 @@ package com.greenerp.procurement.order;
 
 import com.greenerp.procurement.common.BusinessRuleException;
 import com.greenerp.procurement.common.NotFoundException;
+import com.greenerp.procurement.delivery.Delivery;
+import com.greenerp.procurement.delivery.DeliveryRepository;
+import com.greenerp.procurement.delivery.DeliveryStatus;
 import com.greenerp.procurement.offer.OfferStatus;
 import com.greenerp.procurement.offer.SupplierOffer;
 import com.greenerp.procurement.offer.SupplierOfferRepository;
 import com.greenerp.procurement.request.PurchaseRequest;
 import com.greenerp.procurement.request.PurchaseRequestStatus;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,14 +24,17 @@ public class OrderService {
     private final PurchaseOrderRepository orderRepository;
     private final ReceptionRepository receptionRepository;
     private final SupplierOfferRepository offerRepository;
+    private final DeliveryRepository deliveryRepository;
 
     public OrderService(
             PurchaseOrderRepository orderRepository,
             ReceptionRepository receptionRepository,
-            SupplierOfferRepository offerRepository) {
+            SupplierOfferRepository offerRepository,
+            DeliveryRepository deliveryRepository) {
         this.orderRepository = orderRepository;
         this.receptionRepository = receptionRepository;
         this.offerRepository = offerRepository;
+        this.deliveryRepository = deliveryRepository;
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +80,7 @@ public class OrderService {
         order.setProductName(purchaseRequest.getProductName());
         order.setUnit(purchaseRequest.getUnit());
         order.setQuantity(purchaseRequest.getRequestedQuantity());
+        order.setLeadTimeDays(offer.getLeadTimeDays());
         order.setUnitPrice(offer.getUnitPrice());
         order.setCurrency(offer.getCurrency());
         order.setCo2ePerUnitKg(offer.getCo2ePerUnitKg());
@@ -85,12 +95,19 @@ public class OrderService {
 
     @Transactional
     public OrderDtos.Response send(Long id) {
-        return transition(id, OrderStatus.SENT);
+        PurchaseOrder order = transition(id, OrderStatus.SENT);
+        Instant sentAt = now();
+        order.setSentAt(sentAt);
+        order.setExpectedDeliveryOn(sentAt.atZone(ZoneOffset.UTC).toLocalDate().plusDays(order.getLeadTimeDays()));
+        return OrderDtos.Response.from(order);
     }
 
     @Transactional
     public OrderDtos.Response cancel(Long id) {
-        return transition(id, OrderStatus.CANCELLED);
+        PurchaseOrder order = transition(id, OrderStatus.CANCELLED);
+        deliveryRepository.findByPurchaseOrderIdAndStatusIn(id, DeliveryStatus.ACTIVE)
+                .forEach(delivery -> delivery.setStatus(DeliveryStatus.CANCELLED));
+        return OrderDtos.Response.from(order);
     }
 
     // Verrou sur la commande : deux réceptions simultanées ne peuvent pas dépasser la quantité commandée.
@@ -115,6 +132,7 @@ public class OrderService {
                     remaining.stripTrailingZeros().toPlainString(), order.getUnit(),
                     request.quantity().stripTrailingZeros().toPlainString(), order.getUnit()));
         }
+        Delivery delivery = request.deliveryId() == null ? null : deliveryFor(order, request.deliveryId());
         order.setReceivedQuantity(order.getReceivedQuantity().add(request.quantity()));
         order.setStatus(order.getReceivedQuantity().compareTo(order.getQuantity()) >= 0
                 ? OrderStatus.RECEIVED
@@ -126,6 +144,14 @@ public class OrderService {
         reception.setClientReference(request.clientReference());
         reception.setNote(request.note());
         reception.setReceivedBy(user);
+        reception.setLotReference(request.lotReference() == null || request.lotReference().isBlank()
+                ? null
+                : request.lotReference().trim());
+        if (delivery != null) {
+            reception.setDelivery(delivery);
+            delivery.setStatus(DeliveryStatus.DELIVERED);
+            delivery.setDeliveredAt(now());
+        }
         return OrderDtos.ReceptionResponse.from(receptionRepository.save(reception));
     }
 
@@ -137,14 +163,33 @@ public class OrderService {
                 .toList();
     }
 
-    private OrderDtos.Response transition(Long id, OrderStatus target) {
+    private Delivery deliveryFor(PurchaseOrder order, Long deliveryId) {
+        Delivery delivery = deliveryRepository.findById(deliveryId)
+                .orElseThrow(() -> new NotFoundException("Livraison introuvable : " + deliveryId));
+        if (!delivery.getPurchaseOrder().getId().equals(order.getId())) {
+            throw new BusinessRuleException(
+                    "La livraison " + deliveryId + " n'appartient pas à la commande " + order.getId());
+        }
+        if (!delivery.getStatus().isActive()) {
+            throw new BusinessRuleException(
+                    "La livraison " + deliveryId + " est au statut " + delivery.getStatus() + " : réception impossible");
+        }
+        return delivery;
+    }
+
+    // PostgreSQL conserve les microsecondes : la réponse initiale et un rejeu affichent ainsi la même date.
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    private PurchaseOrder transition(Long id, OrderStatus target) {
         PurchaseOrder order = find(id);
         if (!order.getStatus().canTransitionTo(target)) {
             throw new BusinessRuleException(
                     "Transition interdite pour la commande " + id + " : " + order.getStatus() + " → " + target);
         }
         order.setStatus(target);
-        return OrderDtos.Response.from(order);
+        return order;
     }
 
     private PurchaseOrder find(Long id) {

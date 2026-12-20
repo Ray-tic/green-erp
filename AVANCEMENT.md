@@ -1,6 +1,6 @@
 # GreenERP : suivi d'avancement
 
-**Date de mise à jour :** 20 décembre 2026
+**Date de mise à jour :** 21 décembre 2026
 **Référence :** Cahier des charges v1.0 (29 novembre 2026)
 **Branches :** une branche par lot (`feature/core-management`, `feature/analytics`, `feature/gateway`, `feature/containerization`, `feature/sales`), fusionnées dans `main` après validation du scénario du lot
 
@@ -14,6 +14,7 @@
 | PostgreSQL et RabbitMQ sur Kubernetes via Helm | Fait, validé (persistance comprise) |
 | Core Management (produits, entrepôts, stock, `LowStockDetected`) | Validé par scénario |
 | Procurement (fournisseurs, demandes, offres, comparaison, commandes, réceptions) | Validé par scénario |
+| Procurement lot 2 (suivi des livraisons, évaluation des fournisseurs, provenance des produits) | **Généré, tests unitaires écrits ; à valider** (`test-delivery-scenario.ps1`) |
 | Sustainability (consommations, déchets, facteurs, CO₂e traçable, alertes, indicateurs) | Validé par scénario |
 | Lien achats → CO₂e (`GoodsReceived` v2) | Validé par scénario |
 | Analytics (instantanés, tableau de bord, historique, rapports CSV) | Validé (20 tests, résilience) |
@@ -21,7 +22,7 @@
 | Frontend React/TypeScript | Validé sur `http://localhost:3000` (sauf section Commercial, désormais alimentée par le module de ventes) |
 | Conteneurisation et déploiement Helm des six applications | Validé, fusionné dans `main` |
 | Clients et commandes clients (module de ventes) | Validé par scénario (`test-sales-scenario.ps1`), tests unitaires et validation de la plateforme |
-| Factures (émission, paiement, annulation, indicateurs) | **Générées, tests unitaires écrits ; à valider** (`test-invoicing-scenario.ps1`) |
+| Factures (émission, paiement, annulation, indicateurs) | Validées par scénario (`test-invoicing-scenario.ps1`) |
 
 ---
 
@@ -31,8 +32,8 @@
 |---|---|---|
 | 1 | Cadrage | Fait |
 | 2 | Socle technique | Fait |
-| 3 | Gestion centrale (Core Management) | Stock, clients et commandes clients validés ; factures générées, à valider ; emplacements de stockage à faire |
-| 4 | Approvisionnement | Lot 1 validé ; évaluation des fournisseurs et livraisons à faire |
+| 3 | Gestion centrale (Core Management) | Stock, clients, commandes clients et factures validés ; emplacements de stockage à faire |
+| 4 | Approvisionnement | Lot 1 validé ; lot 2 (livraisons, évaluation des fournisseurs, provenance) généré, à valider |
 | 5 | Durabilité | Validé, y compris le lien avec les achats |
 | 6 | Analytics | Validé |
 | 7 | Frontend | Généré, validation avec la plateforme à faire |
@@ -69,7 +70,8 @@
 | 16-17 déc. | Sustainability ; lien achats → CO₂e (`GoodsReceived` v2) ; Analytics avec test de résilience |
 | 17-18 déc. | API Gateway (routage, CORS, identifiant de requête, erreurs homogènes) ; frontend ; conteneurisation et chart Helm complet |
 | 19 déc. | Frontend et conteneurisation validés, fusionnés dans `main` ; module de ventes (Core V2, section Commercial d'Analytics, page Ventes), validé par scénario |
-| 20 déc. | Factures (Core V3), indicateurs de facturation dans Analytics, carte « Factures » dans la page Ventes |
+| 21 déc. | Phase 4, lot 2 : livraisons (Procurement V3), évaluation des fournisseurs, provenance des produits, indicateurs Analytics, cartes dans la page Approvisionnement |
+| 20 déc. | Factures (Core V3), indicateurs de facturation dans Analytics, carte « Factures » dans la page Ventes ; dates d'événements des commandes et factures tronquées à la microseconde (cohérence entre réponse initiale et rejeu), validé par scénario |
 
 ---
 
@@ -209,7 +211,24 @@ Choix retenus : la sortie de stock se fait à la livraison (pas de réservation 
 
 Hors périmètre : avoirs, TVA et mentions légales, numérotation sans trou, export PDF des factures, paiements partiels.
 
-### 5.12 Conteneurisation et Helm
+### 5.12 Procurement lot 2 : livraisons, évaluation, provenance
+
+| Domaine | Contenu |
+|---|---|
+| Base | Migration Flyway `V3__deliveries_evaluations.sql` : `delivery`, `supplier_rating`, colonnes `lead_time_days`, `sent_at`, `expected_delivery_on` sur la commande, `delivery_id` et `lot_reference` sur la réception. Les commandes existantes reçoivent leur délai depuis l'offre ; leur date prévue reste vide (elle n'est pas inventée) |
+| Date prévue | À l'envoi de la commande : date d'envoi + délai de l'offre retenue |
+| Livraisons | Une commande peut avoir plusieurs livraisons (PLANNED, IN_TRANSIT, DELIVERED, CANCELLED) avec transporteur, numéro de suivi et date prévue (celle de la commande par défaut, modifiable) ; la somme des livraisons actives ne dépasse jamais le reste à recevoir ; expédition rejouable ; annuler une commande annule ses livraisons actives |
+| Retard | `late` et `delayDays` calculés (livraison active dont la date prévue est dépassée, ou retard final d'une livraison reçue), jamais stockés |
+| Réception | `deliveryId` et `lotReference` facultatifs ; recevoir une livraison la passe à DELIVERED ; une livraison d'une autre commande ou annulée est refusée |
+| Évaluation | `GET /suppliers/{id}/evaluation` et `/suppliers/evaluations` : ponctualité (dernière réception comparée à la date prévue ; une commande ouverte en retard compte comme en retard), qualité (notes 1 à 5 des acheteurs, `POST /suppliers/{id}/ratings`, une note par commande) et fiabilité des données CO₂e (vérifiée 1,0, estimée 0,6, déclarée 0,3). Poids réglables (`procurement.evaluation.*`, 0,4 / 0,4 / 0,2 par défaut ; un poids à 0 désactive le critère) ; un critère sans donnée n'est jamais noté 0 : il est ignoré, les poids sont renormalisés et il apparaît dans `missingCriteria` |
+| Provenance | `GET /products/{id}/provenance` : pays d'origine, parts de quantité reçue, fournisseur, transport, CO₂e et fiabilité, lots, d'après les quantités réellement reçues |
+| Analytics | `procurement.deliveries_by_status`, `procurement.deliveries_late`, `suppliers.evaluation_score`, `suppliers.orders_late`, `suppliers.average_rating` (valeur nulle avec note quand la donnée manque) |
+| Frontend | Page Approvisionnement : date prévue sur les commandes, carte « Suivi des livraisons » (planification, expédition, replanification, annulation), réception liée à une livraison avec numéro de lot, cartes « Évaluation des fournisseurs » et « Provenance des produits » |
+| Tests | `DeliveryServiceTest`, `DeliveryStatusTest`, `SupplierScorerTest`, `ProvenanceServiceTest`, `OrderServiceTest` complété, collecteurs Analytics complétés, 1 test frontend ; scénario `scripts/test-delivery-scenario.ps1` |
+
+Limites : la fiabilité CO₂e mesure la qualité des données fournies et non le niveau d'émissions (comparer des émissions entre produits différents n'aurait pas de sens) ; l'évaluation est calculée à la demande, sans historique des scores.
+
+### 5.13 Conteneurisation et Helm
 
 | Domaine | Contenu |
 |---|---|
@@ -228,7 +247,7 @@ Hors périmètre : avoirs, TVA et mentions légales, numérotation sans trou, ex
 
 - Avoirs, TVA, paiements partiels, export PDF des factures et numérotation sans trou ; retours de marchandises ; réservation de stock à la confirmation d'une commande ; prix catalogue des produits.
 - Emplacements de stockage au sein d'un entrepôt (dernier point de la phase 3).
-- Évaluation des fournisseurs, suivi des livraisons, informations de provenance des produits.
+- Évaluation : historique des scores, critère de prix, notifications de retard ; livraisons : suivi automatique par API de transporteur, alertes de retard.
 - Annulation d'une commande d'achat : la demande reste au statut ORDERED ; une commande par demande, un produit par commande.
 - Export PDF des rapports (CSV seul pour l'instant).
 
@@ -251,11 +270,10 @@ Hors périmètre : avoirs, TVA et mentions légales, numérotation sans trou, ex
 ## 7. Prochaines étapes
 
 1. Compiler et tester : `.\mvnw test` dans `core-management` (37 tests unitaires) et `analytics-reporting` (22), puis `npm test` dans `frontend` (16).
-2. Valider la facturation : `.\scripts\test-invoicing-scenario.ps1`.
-3. Reconstruire les images (`core-management`, `analytics-reporting`, `frontend`) et redéployer : `.\scripts\deploy-local.ps1`, puis `.\scripts\test-platform.ps1 -Upgrade`.
-4. Dans l'interface, cliquer sur « Actualiser les données » pour voir les indicateurs de facturation.
-5. Fusionner `feature/invoicing` dans `main` (Pull Request).
-6. Compléments : emplacements de stockage (fin de la phase 3), évaluation des fournisseurs et suivi des livraisons (phase 4), OpenAPI, Testcontainers, CI avec GitHub Actions.
+2. Valider la plateforme : `.\scripts\test-platform.ps1 -Upgrade`, puis contrôler la carte « Factures » et le tableau de bord dans l'interface.
+3. Fusionner `feature/invoicing` dans `main` (Pull Request).
+4. Valider le lot 2 de la phase 4 : `.\scripts\test-delivery-scenario.ps1`.
+5. Compléments : emplacements de stockage (fin de la phase 3), OpenAPI, Testcontainers, CI avec GitHub Actions.
 
 ---
 

@@ -58,4 +58,11 @@ describe("format", () => {
     expect(statusLabel("ISSUED")).toBe("Émise");
     expect(statusLabel("PAID")).toBe("Payée");
   });
+
+  it("labels the delivery and supplier evaluation vocabulary", () => {
+    expect(statusLabel("IN_TRANSIT")).toBe("En transit");
+    expect(statusLabel("PLANNED")).toBe("Planifiée");
+    expect(metricLabel("suppliers.evaluation_score")).toBe("Note d'évaluation");
+    expect(metricLabel("procurement.deliveries_late")).toBe("Livraisons en retard");
+  });
 });

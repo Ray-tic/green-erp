@@ -3,11 +3,19 @@ package com.greenerp.procurement.order;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.greenerp.procurement.common.BusinessRuleException;
+import com.greenerp.procurement.delivery.Delivery;
+import com.greenerp.procurement.delivery.DeliveryStatus;
+import com.greenerp.procurement.offer.SupplierOffer;
+import com.greenerp.procurement.request.PurchaseRequest;
+import com.greenerp.procurement.supplier.Supplier;
+import java.time.ZoneOffset;
+import java.util.List;
 import com.greenerp.procurement.offer.SupplierOfferRepository;
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -26,6 +34,8 @@ class OrderServiceTest {
     private ReceptionRepository receptionRepository;
     @Mock
     private SupplierOfferRepository offerRepository;
+    @Mock
+    private com.greenerp.procurement.delivery.DeliveryRepository deliveryRepository;
 
     @InjectMocks
     private OrderService orderService;
@@ -90,14 +100,114 @@ class OrderServiceTest {
         when(receptionRepository.findByPurchaseOrderIdAndClientReference(1L, "R1")).thenReturn(Optional.of(existing));
 
         OrderDtos.ReceptionResponse response =
-                orderService.receive(1L, new OrderDtos.ReceptionRequest(new BigDecimal("5"), "R1", null), "tester");
+                orderService.receive(1L, new OrderDtos.ReceptionRequest(new BigDecimal("5"), "R1", null, null, null), "tester");
 
         assertThat(response.id()).isEqualTo(7L);
         verify(orderRepository, never()).findByIdForUpdate(any(Long.class));
     }
 
+    @Test
+    void receptionLinkedToADeliveryClosesTheShipmentAndKeepsTheLot() {
+        PurchaseOrder order = sentOrder("13");
+        Delivery delivery = deliveryOf(order, DeliveryStatus.IN_TRANSIT);
+        when(orderRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(order));
+        when(deliveryRepository.findById(4L)).thenReturn(Optional.of(delivery));
+        when(receptionRepository.save(any(Reception.class))).thenAnswer(call -> call.getArgument(0));
+
+        OrderDtos.ReceptionResponse response = orderService.receive(
+                1L, new OrderDtos.ReceptionRequest(new BigDecimal("5"), null, null, 4L, " LOT-7 "), "tester");
+
+        assertThat(delivery.getStatus()).isEqualTo(DeliveryStatus.DELIVERED);
+        assertThat(delivery.getDeliveredAt()).isNotNull();
+        assertThat(response.deliveryId()).isEqualTo(4L);
+        assertThat(response.lotReference()).isEqualTo("LOT-7");
+    }
+
+    @Test
+    void receptionLinkedToTheDeliveryOfAnotherOrderIsRejected() {
+        PurchaseOrder order = sentOrder("13");
+        PurchaseOrder other = sentOrder("13");
+        other.setId(2L);
+        Delivery delivery = deliveryOf(other, DeliveryStatus.IN_TRANSIT);
+        when(orderRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(order));
+        when(deliveryRepository.findById(4L)).thenReturn(Optional.of(delivery));
+
+        assertThatThrownBy(() -> orderService.receive(
+                        1L, new OrderDtos.ReceptionRequest(new BigDecimal("5"), null, null, 4L, null), "tester"))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("n'appartient pas");
+        verify(receptionRepository, never()).save(any(Reception.class));
+    }
+
+    @Test
+    void receptionLinkedToACancelledDeliveryIsRejected() {
+        PurchaseOrder order = sentOrder("13");
+        Delivery delivery = deliveryOf(order, DeliveryStatus.CANCELLED);
+        when(orderRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(order));
+        when(deliveryRepository.findById(4L)).thenReturn(Optional.of(delivery));
+
+        assertThatThrownBy(() -> orderService.receive(
+                        1L, new OrderDtos.ReceptionRequest(new BigDecimal("5"), null, null, 4L, null), "tester"))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("CANCELLED");
+    }
+
+    @Test
+    void sendingAnOrderSetsTheExpectedDateFromTheLeadTime() {
+        PurchaseOrder order = fullOrder(OrderStatus.CREATED);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        OrderDtos.Response response = orderService.send(1L);
+
+        assertThat(response.status()).isEqualTo(OrderStatus.SENT);
+        assertThat(response.sentAt()).isNotNull();
+        assertThat(response.expectedDeliveryOn())
+                .isEqualTo(response.sentAt().atZone(ZoneOffset.UTC).toLocalDate().plusDays(7));
+    }
+
+    @Test
+    void cancellingAnOrderCancelsItsActiveDeliveries() {
+        PurchaseOrder order = fullOrder(OrderStatus.SENT);
+        Delivery delivery = deliveryOf(order, DeliveryStatus.PLANNED);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+        when(deliveryRepository.findByPurchaseOrderIdAndStatusIn(eq(1L), any())).thenReturn(List.of(delivery));
+
+        orderService.cancel(1L);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(delivery.getStatus()).isEqualTo(DeliveryStatus.CANCELLED);
+    }
+
+    private Delivery deliveryOf(PurchaseOrder order, DeliveryStatus status) {
+        Delivery delivery = new Delivery();
+        delivery.setId(4L);
+        delivery.setPurchaseOrder(order);
+        delivery.setQuantity(new BigDecimal("5"));
+        delivery.setStatus(status);
+        return delivery;
+    }
+
+    private PurchaseOrder fullOrder(OrderStatus status) {
+        Supplier supplier = new Supplier();
+        supplier.setId(3L);
+        supplier.setName("Fournisseur test");
+        PurchaseRequest request = new PurchaseRequest();
+        request.setId(5L);
+        SupplierOffer offer = new SupplierOffer();
+        offer.setId(6L);
+        PurchaseOrder order = sentOrder("13");
+        order.setStatus(status);
+        order.setSupplier(supplier);
+        order.setPurchaseRequest(request);
+        order.setOffer(offer);
+        order.setUnitPrice(new BigDecimal("2.10"));
+        order.setLeadTimeDays(7);
+        order.setTransportMode(com.greenerp.procurement.offer.TransportMode.ROAD);
+        return order;
+    }
+
     private OrderDtos.ReceptionRequest receptionOf(String quantity) {
-        return new OrderDtos.ReceptionRequest(new BigDecimal(quantity), null, null);
+        return new OrderDtos.ReceptionRequest(new BigDecimal(quantity), null, null, null, null);
     }
 
     private PurchaseOrder sentOrder(String quantity) {

@@ -46,6 +46,33 @@ class SupplierCollectorTest {
         verify(procurement, never()).list("/purchase-requests/3/offers");
     }
 
+    @Test
+    void publishesSupplierEvaluationsAndKeepsMissingScoresNull() {
+        when(procurement.list("/purchase-requests")).thenReturn(List.of());
+        when(procurement.list("/suppliers/evaluations")).thenReturn(List.of(
+                evaluation("Alpha", 62.5, 1, 4.0), evaluation("Bravo", null, 0, null)));
+
+        List<KpiDraft> kpis = new SupplierCollector(procurement).collect(DAY, DAY);
+
+        assertThat(value(kpis, "suppliers.evaluation_score", "Alpha")).isEqualByComparingTo("62.5");
+        assertThat(value(kpis, "suppliers.orders_late", "Alpha")).isEqualByComparingTo("1");
+        assertThat(value(kpis, "suppliers.average_rating", "Alpha")).isEqualByComparingTo("4");
+        assertThat(value(kpis, "suppliers.evaluation_score", "Bravo")).isNull();
+        assertThat(value(kpis, "suppliers.average_rating", "Bravo")).isNull();
+        assertThat(value(kpis, "suppliers.orders_late", "Bravo")).isEqualByComparingTo("0");
+    }
+
+    private static Map<String, Object> evaluation(String supplier, Double score, long late, Double averageRating) {
+        Map<String, Object> counts = new HashMap<>();
+        counts.put("ordersLate", late);
+        counts.put("averageRating", averageRating);
+        Map<String, Object> evaluation = new HashMap<>();
+        evaluation.put("supplierName", supplier);
+        evaluation.put("overallScore", score);
+        evaluation.put("counts", counts);
+        return evaluation;
+    }
+
     private static BigDecimal value(List<KpiDraft> kpis, String metric, String dimension) {
         return kpis.stream()
                 .filter(kpi -> kpi.metric().equals(metric) && Objects.equals(kpi.dimension(), dimension))

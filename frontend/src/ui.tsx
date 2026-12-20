@@ -27,6 +27,8 @@ const statusTones: Record<string, "ok" | "warn" | "danger" | "neutral"> = {
   PENDING_VALIDATION: "warn",
   CREATED: "warn",
   SENT: "warn",
+  PLANNED: "warn",
+  IN_TRANSIT: "warn",
   DRAFT: "warn",
   CONFIRMED: "warn",
   DELIVERED: "ok",

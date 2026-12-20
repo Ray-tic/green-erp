@@ -38,6 +38,24 @@ class ProcurementCollectorTest {
         assertThat(kpis).noneMatch(kpi -> "AsiaBox".equals(kpi.dimension()));
     }
 
+    @Test
+    void countsDeliveriesByStatusAndLateOnes() {
+        when(procurement.list("/purchase-requests")).thenReturn(List.of());
+        when(procurement.list("/purchase-orders")).thenReturn(List.of());
+        when(procurement.list("/deliveries")).thenReturn(List.of(
+                delivery("IN_TRANSIT", true), delivery("PLANNED", false), delivery("DELIVERED", false)));
+
+        List<KpiDraft> kpis = new ProcurementCollector(procurement).collect(DAY, DAY);
+
+        assertThat(value(kpis, "procurement.deliveries_by_status", "IN_TRANSIT")).isEqualByComparingTo("1");
+        assertThat(value(kpis, "procurement.deliveries_by_status", "CANCELLED")).isEqualByComparingTo("0");
+        assertThat(value(kpis, "procurement.deliveries_late", null)).isEqualByComparingTo("1");
+    }
+
+    private static Map<String, Object> delivery(String status, boolean late) {
+        return Map.<String, Object>of("status", status, "late", late);
+    }
+
     private static java.math.BigDecimal value(List<KpiDraft> kpis, String metric, String dimension) {
         return kpis.stream()
                 .filter(kpi -> kpi.metric().equals(metric) && java.util.Objects.equals(kpi.dimension(), dimension))

@@ -98,6 +98,15 @@ public class PurchaseOrder {
     @Column(name = "transport_mode", nullable = false, length = 10)
     private TransportMode transportMode;
 
+    @Column(name = "lead_time_days", nullable = false)
+    private Integer leadTimeDays;
+
+    @Column(name = "sent_at")
+    private Instant sentAt;
+
+    @Column(name = "expected_delivery_on")
+    private LocalDate expectedDeliveryOn;
+
     @PrePersist
     void onCreate() {
         createdAt = Instant.now();
@@ -267,6 +276,30 @@ public class PurchaseOrder {
 
     public void setOriginCountry(String originCountry) {
         this.originCountry = originCountry;
+    }
+
+    public Integer getLeadTimeDays() {
+        return leadTimeDays;
+    }
+
+    public void setLeadTimeDays(Integer leadTimeDays) {
+        this.leadTimeDays = leadTimeDays;
+    }
+
+    public Instant getSentAt() {
+        return sentAt;
+    }
+
+    public void setSentAt(Instant sentAt) {
+        this.sentAt = sentAt;
+    }
+
+    public LocalDate getExpectedDeliveryOn() {
+        return expectedDeliveryOn;
+    }
+
+    public void setExpectedDeliveryOn(LocalDate expectedDeliveryOn) {
+        this.expectedDeliveryOn = expectedDeliveryOn;
     }
 
     public TransportMode getTransportMode() {
