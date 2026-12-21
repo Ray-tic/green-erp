@@ -1,6 +1,6 @@
 # GreenERP : suivi d'avancement
 
-**Date de mise à jour :** 21 décembre 2026
+**Date de mise à jour :** 22 décembre 2026
 **Référence :** Cahier des charges v1.0 (29 novembre 2026)
 **Branches :** une branche par lot (`feature/core-management`, `feature/analytics`, `feature/gateway`, `feature/containerization`, `feature/sales`), fusionnées dans `main` après validation du scénario du lot
 
@@ -18,6 +18,7 @@
 | Sustainability (consommations, déchets, facteurs, CO₂e traçable, alertes, indicateurs) | Validé par scénario |
 | Lien achats → CO₂e (`GoodsReceived` v2) | Validé par scénario |
 | Analytics (instantanés, tableau de bord, historique, rapports CSV) | Validé (20 tests, résilience) |
+| Analytics lot 2 (rapport PDF, alertes consolidées, courbes d'évolution, comparaison des fournisseurs) | **Généré, tests unitaires écrits ; à valider** (`test-reporting-scenario.ps1`) |
 | API Gateway (routes, CORS, identifiant de requête, erreurs homogènes) | Validé |
 | Frontend React/TypeScript | Validé sur `http://localhost:3000` (sauf section Commercial, désormais alimentée par le module de ventes) |
 | Conteneurisation et déploiement Helm des six applications | Validé, fusionné dans `main` |
@@ -35,7 +36,7 @@
 | 3 | Gestion centrale (Core Management) | Stock, clients, commandes clients et factures validés ; emplacements de stockage à faire |
 | 4 | Approvisionnement | Lot 1 validé ; lot 2 (livraisons, évaluation des fournisseurs, provenance) généré, à valider |
 | 5 | Durabilité | Validé, y compris le lien avec les achats |
-| 6 | Analytics | Validé |
+| 6 | Analytics | Lot 1 validé ; lot 2 (PDF, alertes, évolution, comparaison fournisseurs) généré, à valider |
 | 7 | Frontend | Généré, validation avec la plateforme à faire |
 | 8 | Conteneurisation | Générée, construction des images à valider |
 | 9 | Orchestration Kubernetes et Helm | Infrastructure validée ; applications générées, déploiement à valider |
@@ -70,8 +71,9 @@
 | 16-17 déc. | Sustainability ; lien achats → CO₂e (`GoodsReceived` v2) ; Analytics avec test de résilience |
 | 17-18 déc. | API Gateway (routage, CORS, identifiant de requête, erreurs homogènes) ; frontend ; conteneurisation et chart Helm complet |
 | 19 déc. | Frontend et conteneurisation validés, fusionnés dans `main` ; module de ventes (Core V2, section Commercial d'Analytics, page Ventes), validé par scénario |
-| 21 déc. | Phase 4, lot 2 : livraisons (Procurement V3), évaluation des fournisseurs, provenance des produits, indicateurs Analytics, cartes dans la page Approvisionnement |
 | 20 déc. | Factures (Core V3), indicateurs de facturation dans Analytics, carte « Factures » dans la page Ventes ; dates d'événements des commandes et factures tronquées à la microseconde (cohérence entre réponse initiale et rejeu), validé par scénario |
+| 21 déc. | Phase 4, lot 2 : livraisons (Procurement V3), évaluation des fournisseurs, provenance des produits, indicateurs Analytics, cartes dans la page Approvisionnement |
+| 22 déc. | Phase 6, lot 2 : rapport PDF, alertes consolidées, courbes d'évolution, comparaison des fournisseurs ; correction du type `smallint` de la note fournisseur (phase 4) |
 
 ---
 
@@ -228,7 +230,20 @@ Hors périmètre : avoirs, TVA et mentions légales, numérotation sans trou, ex
 
 Limites : la fiabilité CO₂e mesure la qualité des données fournies et non le niveau d'émissions (comparer des émissions entre produits différents n'aurait pas de sens) ; l'évaluation est calculée à la demande, sans historique des scores.
 
-### 5.13 Conteneurisation et Helm
+### 5.13 Analytics lot 2 : PDF, alertes, évolution, comparaison des fournisseurs
+
+| Domaine | Contenu |
+|---|---|
+| Export PDF | `GET /reports/{id}/download?format=pdf` (CSV par défaut, autre format : 422) ; le PDF est reconstruit à la demande depuis l'instantané du rapport, avec libellés français, statut et source de chaque section, valeurs absentes en « Non disponible » (jamais zéro) ; rédacteur PDF maison sans dépendance externe (texte, tableaux, pagination, pied de page), contrôlé avec `qpdf` et `pdftotext` |
+| Alertes | `GET /alerts?type=` : stock sous le seuil (critique si stock vide), livraisons en retard (critique à partir de 7 jours), factures échues, alertes environnementales ouvertes ; lecture en direct auprès des services, une source indisponible est signalée dans `unavailableSources` sans masquer les autres |
+| Évolution | Courbe des indicateurs sur 7, 30 ou 90 jours à partir de l'historique des collectes ; une collecte sans valeur n'est pas tracée (jamais un zéro) ; au moins deux points nécessaires |
+| Comparaison | Tableau des fournisseurs classé par note d'évaluation (note, retards, avis, délai, offres, CO₂e renseigné et vérifié) ; les critères manquants restent « Non disponible » |
+| Frontend | Page « Alertes » (filtre par type, gravité), bouton « Rapport PDF du mois », cartes « Comparaison des fournisseurs » et « Évolution des indicateurs » sur le tableau de bord |
+| Tests | `PdfDocumentTest`, `ReportPdfBuilderTest`, `AlertServiceTest`, 6 tests frontend (courbes, comparaison) ; scénario `scripts/test-reporting-scenario.ps1` |
+
+Limites : le PDF utilise les polices standard (caractères hors jeu WinAnsi remplacés, ex. « CO₂e » devient « CO2e ») ; les alertes ne sont pas historisées ; le rapport mensuel planifié reste généré en CSV (le PDF se télécharge depuis le même rapport).
+
+### 5.14 Conteneurisation et Helm
 
 | Domaine | Contenu |
 |---|---|
@@ -273,7 +288,8 @@ Limites : la fiabilité CO₂e mesure la qualité des données fournies et non l
 2. Valider la plateforme : `.\scripts\test-platform.ps1 -Upgrade`, puis contrôler la carte « Factures » et le tableau de bord dans l'interface.
 3. Fusionner `feature/invoicing` dans `main` (Pull Request).
 4. Valider le lot 2 de la phase 4 : `.\scripts\test-delivery-scenario.ps1`.
-5. Compléments : emplacements de stockage (fin de la phase 3), OpenAPI, Testcontainers, CI avec GitHub Actions.
+5. Valider le lot 2 d'Analytics : `.\scripts\test-reporting-scenario.ps1`.
+6. Compléments : emplacements de stockage (fin de la phase 3), OpenAPI, Testcontainers, CI avec GitHub Actions.
 
 ---
 

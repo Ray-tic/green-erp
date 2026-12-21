@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 import { setCurrentUser } from "./api";
+import AlertsPage from "./pages/AlertsPage";
 import DashboardPage from "./pages/DashboardPage";
 import EnvironmentPage from "./pages/EnvironmentPage";
 import ProcurementPage from "./pages/ProcurementPage";
@@ -25,6 +26,7 @@ export default function App() {
           <NavLink to="/" end>
             Tableau de bord
           </NavLink>
+          <NavLink to="/alertes">Alertes</NavLink>
           <NavLink to="/stock">Stock</NavLink>
           <NavLink to="/ventes">Ventes</NavLink>
           <NavLink to="/approvisionnement">Approvisionnement</NavLink>
@@ -45,6 +47,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/stock" element={<StockPage />} />
+          <Route path="/alertes" element={<AlertsPage />} />
           <Route path="/ventes" element={<SalesPage />} />
           <Route path="/approvisionnement" element={<ProcurementPage />} />
           <Route path="/environnement" element={<EnvironmentPage />} />
