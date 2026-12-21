@@ -69,6 +69,20 @@ public class ReportStore {
         return new ReportDtos.Download(report.getFileName(), (BYTE_ORDER_MARK + report.getContent()).getBytes(StandardCharsets.UTF_8));
     }
 
+    @Transactional(readOnly = true)
+    public ReportDtos.Download downloadPdf(Long id) {
+        Report report = findEntity(id);
+        Snapshot snapshot = snapshotRepository.findById(report.getSnapshotId())
+                .orElseThrow(() -> new NotFoundException("Instantané introuvable : " + report.getSnapshotId()));
+        byte[] pdf = ReportPdfBuilder.build(
+                snapshot,
+                sectionRepository.findBySnapshotIdOrderByIdAsc(snapshot.getId()),
+                kpiRepository.findBySnapshotIdOrderBySectionAscMetricAscDimensionAsc(snapshot.getId()),
+                report.getCreatedAt(),
+                report.getCreatedBy());
+        return new ReportDtos.Download(report.getFileName().replaceAll("\\.csv$", ".pdf"), pdf);
+    }
+
     private Report findEntity(Long id) {
         return reportRepository.findById(id).orElseThrow(() -> new NotFoundException("Rapport introuvable : " + id));
     }

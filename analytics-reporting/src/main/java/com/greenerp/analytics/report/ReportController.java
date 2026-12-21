@@ -1,5 +1,6 @@
 package com.greenerp.analytics.report;
 
+import com.greenerp.analytics.common.BusinessRuleException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -49,11 +51,15 @@ public class ReportController {
     }
 
     @GetMapping("/{id}/download")
-    public ResponseEntity<byte[]> download(@PathVariable Long id) {
-        ReportDtos.Download download = store.download(id);
+    public ResponseEntity<byte[]> download(@PathVariable Long id, @RequestParam(defaultValue = "csv") String format) {
+        boolean pdf = "pdf".equalsIgnoreCase(format);
+        if (!pdf && !"csv".equalsIgnoreCase(format)) {
+            throw new BusinessRuleException("Format non pris en charge : " + format + " (csv ou pdf)");
+        }
+        ReportDtos.Download download = pdf ? store.downloadPdf(id) : store.download(id);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + download.fileName() + "\"")
-                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .contentType(pdf ? MediaType.APPLICATION_PDF : new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .body(download.bytes());
     }
 }

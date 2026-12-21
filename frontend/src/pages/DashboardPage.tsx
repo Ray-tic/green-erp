@@ -4,6 +4,8 @@ import { formatDate, formatDateTime, formatNumber, metricLabel } from "../format
 import { useAction, useAsync } from "../hooks";
 import type { Dashboard, DashboardSection, Kpi, ReportInfo } from "../types";
 import { Card, ErrorBanner, Loading, Missing, StatusBadge, SuccessBanner } from "../ui";
+import SupplierComparisonCard from "./SupplierComparisonCard";
+import TrendCard from "./TrendCard";
 
 const HIDDEN_METRICS = new Set(["stock.threshold_by_product"]);
 
@@ -77,13 +79,16 @@ export default function DashboardPage() {
     }, "Données actualisées");
   }
 
-  async function generateReport() {
+  async function generateReport(format: "csv" | "pdf") {
     setReportName(null);
     await report.run(async () => {
       const created = await post<ReportInfo>("/analytics/reports");
-      setReportName(await download(`/analytics/reports/${created.id}/download`, created.fileName));
+      setReportName(await download(`/analytics/reports/${created.id}/download?format=${format}`, created.fileName));
     }, "Rapport généré");
   }
+
+  const allKpis = dashboard.data?.sections.flatMap((section) => section.kpis) ?? [];
+  const supplierKpis = dashboard.data?.sections.find((section) => section.section === "SUPPLIERS")?.kpis ?? [];
 
   return (
     <>
@@ -100,8 +105,11 @@ export default function DashboardPage() {
           <button onClick={refreshData} disabled={refresh.busy}>
             {refresh.busy ? "Collecte en cours…" : "Actualiser les données"}
           </button>
-          <button className="secondary" onClick={generateReport} disabled={report.busy}>
+          <button className="secondary" onClick={() => void generateReport("csv")} disabled={report.busy}>
             {report.busy ? "Génération…" : "Rapport CSV du mois"}
+          </button>
+          <button className="secondary" onClick={() => void generateReport("pdf")} disabled={report.busy}>
+            {report.busy ? "Génération…" : "Rapport PDF du mois"}
           </button>
         </div>
       </div>
@@ -111,6 +119,8 @@ export default function DashboardPage() {
       <div className="grid">
         {dashboard.data?.sections.map((section) => <SectionCard key={section.section} section={section} />)}
       </div>
+      {dashboard.data && allKpis.length > 0 && <SupplierComparisonCard kpis={supplierKpis} />}
+      {dashboard.data && allKpis.length > 0 && <TrendCard kpis={allKpis} />}
       <p className="muted">
         « Non disponible » signale une valeur absente ou impossible à calculer : elle n'est jamais remplacée par un zéro.
       </p>

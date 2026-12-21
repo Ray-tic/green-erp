@@ -318,6 +318,28 @@ export interface Dashboard {
   sections: DashboardSection[];
 }
 
+export interface HistoryPoint {
+  takenAt: string;
+  dimension: string | null;
+  value: number | null;
+  unit: string | null;
+  note: string | null;
+}
+
+export interface AlertItem {
+  type: "LOW_STOCK" | "LATE_DELIVERY" | "OVERDUE_INVOICE" | "ENVIRONMENT";
+  severity: "CRITICAL" | "WARNING";
+  title: string;
+  detail: string;
+  source: string;
+}
+
+export interface AlertList {
+  generatedAt: string;
+  alerts: AlertItem[];
+  unavailableSources: string[];
+}
+
 export interface ReportInfo {
   id: number;
   fileName: string;

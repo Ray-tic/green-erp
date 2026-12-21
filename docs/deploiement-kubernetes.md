@@ -130,6 +130,14 @@ l'évaluation des fournisseurs se règlent par variables d'environnement du dép
 `PROCUREMENT_EVALUATION_PUNCTUALITYWEIGHT=0.4`, `PROCUREMENT_EVALUATION_QUALITYWEIGHT=0.4`,
 `PROCUREMENT_EVALUATION_ENVIRONMENTWEIGHT=0.2` ; un poids à 0 désactive le critère).
 
+Le scénario de reporting (alertes consolidées, historique, rapports CSV et PDF) s'exécute de la même façon :
+
+```powershell
+.\scripts\test-reporting-scenario.ps1
+```
+
+Aucune migration n'est nécessaire pour ce lot : seul le service `analytics-reporting` (et le frontend) est à reconstruire.
+
 Si un pod du Core ne démarre pas après la mise à jour, consulter `kubectl logs deploy/core-management -n green-erp` :
 une erreur Flyway ou de validation Hibernate y apparaît en premier.
 
