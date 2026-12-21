@@ -4,6 +4,9 @@ import com.greenerp.core.common.BusinessRuleException;
 import com.greenerp.core.common.NotFoundException;
 import com.greenerp.core.common.PageResponse;
 import com.greenerp.core.event.LowStockDetected;
+import com.greenerp.core.location.LocationPick;
+import com.greenerp.core.location.LocationStockAllocator;
+import com.greenerp.core.location.StorageLocation;
 import com.greenerp.core.product.Product;
 import com.greenerp.core.product.ProductRepository;
 import com.greenerp.core.warehouse.Warehouse;
@@ -37,6 +40,7 @@ public class StockService {
     private final StockRepository stockRepository;
     private final StockMovementRepository movementRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final LocationStockAllocator locationAllocator;
 
     @Transactional(readOnly = true)
     public List<StockDtos.StockLevelResponse> listLevels(Long productId, Long warehouseId) {
@@ -69,6 +73,8 @@ public class StockService {
         }
         Product product = activeProduct(request.productId());
         Warehouse warehouse = activeWarehouse(request.warehouseId());
+        StorageLocation location =
+                request.locationId() == null ? null : locationAllocator.requireUsable(request.locationId(), warehouse);
 
         Stock stock = lockOrCreate(product, warehouse);
         stock.setQuantity(stock.getQuantity().add(request.quantity()));
@@ -76,7 +82,11 @@ public class StockService {
         StockMovement movement = newMovement(product, warehouse, MovementType.ENTRY, request.quantity(), stock, user);
         movement.setReason(request.reason());
         movement.setExternalReference(request.externalReference());
-        return StockDtos.MovementResponse.from(movementRepository.save(movement));
+        StockMovement saved = movementRepository.save(movement);
+        if (location != null) {
+            locationAllocator.applyEntry(product, location, request.quantity(), saved, user);
+        }
+        return StockDtos.MovementResponse.from(saved);
     }
 
     @Transactional
@@ -94,6 +104,8 @@ public class StockService {
         Stock stock = stockRepository.findForUpdate(product.getId(), warehouse.getId())
                 .orElseGet(() -> new Stock(product, warehouse, BigDecimal.ZERO));
         requireSufficient(stock, request.quantity(), product, warehouse);
+        List<LocationPick> picks =
+                locationAllocator.planExit(product, warehouse, stock.getQuantity(), request.quantity(), request.locationId());
 
         BigDecimal totalBefore = totalQuantity(product.getId());
         stock.setQuantity(stock.getQuantity().subtract(request.quantity()));
@@ -102,6 +114,7 @@ public class StockService {
         movement.setReason(request.reason());
         movement.setExternalReference(request.externalReference());
         StockMovement saved = movementRepository.save(movement);
+        locationAllocator.applyExit(product, picks, saved, user);
 
         publishIfThresholdCrossed(product, totalBefore, totalBefore.subtract(request.quantity()));
         return StockDtos.MovementResponse.from(saved);
@@ -120,6 +133,8 @@ public class StockService {
         Stock sourceStock = lockedStocks.get(source.getId());
         Stock destinationStock = lockedStocks.get(destination.getId());
         requireSufficient(sourceStock, request.quantity(), product, source);
+        List<LocationPick> picks =
+                locationAllocator.planExit(product, source, sourceStock.getQuantity(), request.quantity(), null);
 
         sourceStock.setQuantity(sourceStock.getQuantity().subtract(request.quantity()));
         destinationStock.setQuantity(destinationStock.getQuantity().add(request.quantity()));
@@ -131,7 +146,9 @@ public class StockService {
             movement.setReason(request.reason());
             movement.setTransferId(transferId);
         }
-        return movementRepository.saveAll(List.of(out, in)).stream().map(StockDtos.MovementResponse::from).toList();
+        List<StockMovement> saved = movementRepository.saveAll(List.of(out, in));
+        locationAllocator.applyExit(product, picks, saved.get(0), user);
+        return saved.stream().map(StockDtos.MovementResponse::from).toList();
     }
 
     private Product activeProduct(Long id) {

@@ -22,7 +22,8 @@ public final class StockDtos {
             BigDecimal quantity,
             @Size(max = 255, message = "Le motif ne doit pas dépasser 255 caractères") String reason,
             @Size(max = 100, message = "La référence externe ne doit pas dépasser 100 caractères")
-            String externalReference) {
+            String externalReference,
+            Long locationId) {
     }
 
     public record ExitRequest(
@@ -34,7 +35,8 @@ public final class StockDtos {
             BigDecimal quantity,
             @Size(max = 255, message = "Le motif ne doit pas dépasser 255 caractères") String reason,
             @Size(max = 100, message = "La référence externe ne doit pas dépasser 100 caractères")
-            String externalReference) {
+            String externalReference,
+            Long locationId) {
     }
 
     public record TransferRequest(

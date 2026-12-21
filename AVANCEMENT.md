@@ -1,6 +1,6 @@
 # GreenERP : suivi d'avancement
 
-**Date de mise à jour :** 22 décembre 2026
+**Date de mise à jour :** 23 décembre 2026
 **Référence :** Cahier des charges v1.0 (29 novembre 2026)
 **Branches :** une branche par lot (`feature/core-management`, `feature/analytics`, `feature/gateway`, `feature/containerization`, `feature/sales`), fusionnées dans `main` après validation du scénario du lot
 
@@ -18,6 +18,7 @@
 | Sustainability (consommations, déchets, facteurs, CO₂e traçable, alertes, indicateurs) | Validé par scénario |
 | Lien achats → CO₂e (`GoodsReceived` v2) | Validé par scénario |
 | Analytics (instantanés, tableau de bord, historique, rapports CSV) | Validé (20 tests, résilience) |
+| Emplacements de stockage (Core V4 : emplacements, rangement, répartition du stock) | **Générés, tests unitaires écrits ; à valider** (`test-locations-scenario.ps1`) |
 | Analytics lot 2 (rapport PDF, alertes consolidées, courbes d'évolution, comparaison des fournisseurs) | **Généré, tests unitaires écrits ; à valider** (`test-reporting-scenario.ps1`) |
 | API Gateway (routes, CORS, identifiant de requête, erreurs homogènes) | Validé |
 | Frontend React/TypeScript | Validé sur `http://localhost:3000` (sauf section Commercial, désormais alimentée par le module de ventes) |
@@ -33,7 +34,7 @@
 |---|---|---|
 | 1 | Cadrage | Fait |
 | 2 | Socle technique | Fait |
-| 3 | Gestion centrale (Core Management) | Stock, clients, commandes clients et factures validés ; emplacements de stockage à faire |
+| 3 | Gestion centrale (Core Management) | Stock, clients, commandes clients et factures validés ; emplacements de stockage générés, à valider |
 | 4 | Approvisionnement | Lot 1 validé ; lot 2 (livraisons, évaluation des fournisseurs, provenance) généré, à valider |
 | 5 | Durabilité | Validé, y compris le lien avec les achats |
 | 6 | Analytics | Lot 1 validé ; lot 2 (PDF, alertes, évolution, comparaison fournisseurs) généré, à valider |
@@ -73,6 +74,7 @@
 | 19 déc. | Frontend et conteneurisation validés, fusionnés dans `main` ; module de ventes (Core V2, section Commercial d'Analytics, page Ventes), validé par scénario |
 | 20 déc. | Factures (Core V3), indicateurs de facturation dans Analytics, carte « Factures » dans la page Ventes ; dates d'événements des commandes et factures tronquées à la microseconde (cohérence entre réponse initiale et rejeu), validé par scénario |
 | 21 déc. | Phase 4, lot 2 : livraisons (Procurement V3), évaluation des fournisseurs, provenance des produits, indicateurs Analytics, cartes dans la page Approvisionnement |
+| 23 déc. | Emplacements de stockage (Core V4 : emplacements, rangement, répartition du stock par emplacement, page Stock) |
 | 22 déc. | Phase 6, lot 2 : rapport PDF, alertes consolidées, courbes d'évolution, comparaison des fournisseurs ; correction du type `smallint` de la note fournisseur (phase 4) |
 
 ---
@@ -243,7 +245,22 @@ Limites : la fiabilité CO₂e mesure la qualité des données fournies et non l
 
 Limites : le PDF utilise les polices standard (caractères hors jeu WinAnsi remplacés, ex. « CO₂e » devient « CO2e ») ; les alertes ne sont pas historisées ; le rapport mensuel planifié reste généré en CSV (le PDF se télécharge depuis le même rapport).
 
-### 5.14 Conteneurisation et Helm
+### 5.14 Emplacements de stockage (Core Management V4)
+
+| Domaine | Contenu |
+|---|---|
+| Principe | Le stock par entrepôt reste la référence (ventes, réceptions, seuils, événements `LowStockDetected` inchangés). Les emplacements le **ventilent** : ce qui n'est pas rangé est « non affecté » (zone de réception). Invariant : somme des emplacements <= stock de l'entrepôt, tenu sous le verrou de la ligne de stock (produit, entrepôt) |
+| Base | Migration Flyway `V4__storage_locations.sql` : `storage_location` (code unique par entrepôt), `location_stock`, `location_movement` (journal lié au mouvement de stock) ; aucune donnée existante à migrer : tout le stock actuel est « non affecté » |
+| Emplacements | `GET/POST /warehouses/{id}/locations`, `PUT /locations/{id}`, `PATCH /locations/{id}/deactivate` (refusé s'il reste du stock) ; même code permis dans deux entrepôts |
+| Rangement | `POST /stock/placements/moves` : de non affecté vers un emplacement, entre emplacements ou retour en non affecté ; refus si la quantité source est insuffisante, si source et destination sont identiques ou si un emplacement est d'un autre entrepôt ou désactivé |
+| Entrées et sorties | `locationId` facultatif : entrée directement en emplacement ; sortie prise dans l'emplacement indiqué. Sans emplacement, la sortie (livraison de commande, transfert) prend d'abord le non affecté puis les emplacements par code croissant, de sorte que les flux existants n'ont pas à connaître les emplacements ; la destination d'un transfert et les réceptions achat arrivent en « non affecté » |
+| Consultation | `GET /stock/placements` (total, non affecté et quantité par emplacement), `GET /stock/placements/movements` (journal paginé) |
+| Frontend | Page Stock : champ « Emplacement » (facultatif) des entrées et sorties, carte « Emplacements de stockage » (création, désactivation, répartition, rangement) |
+| Tests | `LocationStockAllocatorTest`, `PlacementServiceTest`, `LocationServiceTest`, `StockServiceTest` complété ; scénario `scripts/test-locations-scenario.ps1` |
+
+Limites : pas de réservation par emplacement, pas de capacité ni de dimensions d'emplacement, pas de choix d'emplacement à la livraison d'une commande (prélèvement automatique), pas de transfert vers un emplacement précis d'un autre entrepôt (la destination est non affectée, puis on range).
+
+### 5.15 Conteneurisation et Helm
 
 | Domaine | Contenu |
 |---|---|
@@ -261,7 +278,7 @@ Limites : le PDF utilise les polices standard (caractères hors jeu WinAnsi remp
 ### 6.1 Fonctionnel
 
 - Avoirs, TVA, paiements partiels, export PDF des factures et numérotation sans trou ; retours de marchandises ; réservation de stock à la confirmation d'une commande ; prix catalogue des produits.
-- Emplacements de stockage au sein d'un entrepôt (dernier point de la phase 3).
+- Emplacements : capacité et dimensions, réservation par emplacement, choix de l'emplacement de prélèvement à la livraison, inventaire par emplacement.
 - Évaluation : historique des scores, critère de prix, notifications de retard ; livraisons : suivi automatique par API de transporteur, alertes de retard.
 - Annulation d'une commande d'achat : la demande reste au statut ORDERED ; une commande par demande, un produit par commande.
 - Export PDF des rapports (CSV seul pour l'instant).
@@ -289,7 +306,8 @@ Limites : le PDF utilise les polices standard (caractères hors jeu WinAnsi remp
 3. Fusionner `feature/invoicing` dans `main` (Pull Request).
 4. Valider le lot 2 de la phase 4 : `.\scripts\test-delivery-scenario.ps1`.
 5. Valider le lot 2 d'Analytics : `.\scripts\test-reporting-scenario.ps1`.
-6. Compléments : emplacements de stockage (fin de la phase 3), OpenAPI, Testcontainers, CI avec GitHub Actions.
+6. Valider les emplacements de stockage : `.\scripts\test-locations-scenario.ps1`.
+7. Compléments : Testcontainers (migrations contre une vraie base), OpenAPI, CI avec GitHub Actions.
 
 ---
 

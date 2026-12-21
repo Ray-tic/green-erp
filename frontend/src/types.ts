@@ -38,6 +38,28 @@ export interface Product {
   active: boolean;
 }
 
+export interface StorageLocation {
+  id: number;
+  warehouseId: number;
+  warehouseCode: string;
+  code: string;
+  name: string;
+  description: string | null;
+  active: boolean;
+}
+
+export interface Placement {
+  productId: number;
+  productReference: string;
+  productName: string;
+  unit: string;
+  warehouseId: number;
+  warehouseCode: string;
+  total: number;
+  unassigned: number;
+  locations: { locationId: number; locationCode: string; locationName: string; active: boolean; quantity: number }[];
+}
+
 export interface StockLevel {
   productId: number;
   productReference: string;
