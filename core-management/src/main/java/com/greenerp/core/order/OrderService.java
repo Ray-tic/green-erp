@@ -106,7 +106,7 @@ public class OrderService {
         orderedLines.sort(Comparator.comparing(line -> line.getProduct().getId()));
         for (OrderLine line : orderedLines) {
             stockService.recordExit(new StockDtos.ExitRequest(
-                    line.getProduct().getId(), order.getWarehouse().getId(), line.getQuantity(), reason, reference), user);
+                    line.getProduct().getId(), order.getWarehouse().getId(), line.getQuantity(), reason, reference, null), user);
         }
         order.setStatus(OrderStatus.DELIVERED);
         order.setDeliveredAt(now());

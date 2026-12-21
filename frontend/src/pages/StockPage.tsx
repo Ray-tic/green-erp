@@ -2,13 +2,29 @@ import { useMemo } from "react";
 import { get, post } from "../api";
 import { formatDateTime, formatNumber, formatQuantity, queryString, statusLabel, toNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
-import type { Category, PageResponse, Product, StockLevel, StockMovement, Warehouse } from "../types";
+import type { Category, PageResponse, Product, StockLevel, StockMovement, StorageLocation, Warehouse } from "../types";
 import { Badge, Card, ErrorBanner, Field, Loading, SuccessBanner } from "../ui";
+import LocationsCard from "./LocationsCard";
 
 function MovementForm({ products, warehouses, onDone }: { products: Product[]; warehouses: Warehouse[]; onDone: () => void }) {
-  const form = useFields({ type: "entries", productId: "", warehouseId: "", destinationId: "", quantity: "", reason: "" });
+  const form = useFields({
+    type: "entries",
+    productId: "",
+    warehouseId: "",
+    destinationId: "",
+    locationId: "",
+    quantity: "",
+    reason: "",
+  });
   const action = useAction();
   const { values } = form;
+  const locations = useAsync(
+    () =>
+      values.warehouseId
+        ? get<StorageLocation[]>(`/core/warehouses/${values.warehouseId}/locations`)
+        : Promise.resolve([] as StorageLocation[]),
+    [values.warehouseId],
+  );
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -25,6 +41,7 @@ function MovementForm({ products, warehouses, onDone }: { products: Product[]; w
         : {
             productId: Number(values.productId),
             warehouseId: Number(values.warehouseId),
+            locationId: values.locationId ? Number(values.locationId) : undefined,
             quantity,
             reason: values.reason || undefined,
           };
@@ -65,6 +82,18 @@ function MovementForm({ products, warehouses, onDone }: { products: Product[]; w
             ))}
           </select>
         </Field>
+        {values.type !== "transfers" && (
+          <Field label="Emplacement (facultatif)">
+            <select {...form.bind("locationId")}>
+              <option value="">{values.type === "entries" ? "Non affecté (zone de réception)" : "Automatique (non affecté d'abord)"}</option>
+              {locations.data?.filter((location) => location.active).map((location) => (
+                <option key={location.id} value={location.id}>
+                  {location.code} — {location.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         {values.type === "transfers" && (
           <Field label="Entrepôt destination">
             <select {...form.bind("destinationId")} required>
@@ -260,6 +289,7 @@ export default function StockPage() {
         </table>
       </Card>
       <MovementForm products={products.data ?? []} warehouses={warehouses.data ?? []} onDone={reloadAll} />
+      <LocationsCard products={products.data ?? []} warehouses={warehouses.data ?? []} onChanged={reloadAll} />
       <Card title="Derniers mouvements">
         <table>
           <thead>

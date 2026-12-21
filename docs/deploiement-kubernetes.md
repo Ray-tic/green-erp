@@ -138,6 +138,15 @@ Le scénario de reporting (alertes consolidées, historique, rapports CSV et PDF
 
 Aucune migration n'est nécessaire pour ce lot : seul le service `analytics-reporting` (et le frontend) est à reconstruire.
 
+Le scénario d'emplacements de stockage (rangement, entrées et sorties par emplacement, prélèvement automatique) s'exécute de la même façon :
+
+```powershell
+.\scripts\test-locations-scenario.ps1
+```
+
+La migration `V4` du Core (tables `storage_location`, `location_stock`, `location_movement`) s'applique au démarrage du pod
+`core-management`. Elle n'altère aucune table existante : le stock actuel apparaît « non affecté ».
+
 Si un pod du Core ne démarre pas après la mise à jour, consulter `kubectl logs deploy/core-management -n green-erp` :
 une erreur Flyway ou de validation Hibernate y apparaît en premier.
 

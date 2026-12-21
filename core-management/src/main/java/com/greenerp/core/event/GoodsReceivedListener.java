@@ -28,7 +28,8 @@ public class GoodsReceivedListener {
                 message.warehouseId(),
                 message.quantity(),
                 "Réception achat #" + message.purchaseOrderId(),
-                "RECEPTION-" + message.receptionId());
+                "RECEPTION-" + message.receptionId(),
+                null);
         stockService.recordEntry(entry, EVENT_AUTHOR);
         log.info("Stock mis à jour pour la réception {} (produit {}, quantité {})",
                 message.receptionId(), message.productReference(), message.quantity());
