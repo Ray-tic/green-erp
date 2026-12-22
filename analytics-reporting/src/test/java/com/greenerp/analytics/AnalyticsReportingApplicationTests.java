@@ -1,13 +1,23 @@
 package com.greenerp.analytics;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.beans.factory.annotation.Autowired;
 
-@SpringBootTest
-class AnalyticsReportingApplicationTests {
+class AnalyticsReportingApplicationTests extends AbstractIntegrationTest {
 
-	@Test
-	void contextLoads() {
-	}
+    @Autowired
+    private Flyway flyway;
 
+    @Test
+    void contextLoadsAgainstTheSchemaBuiltByTheMigrations() {
+    }
+
+    @Test
+    void everyMigrationIsApplied() {
+        assertThat(flyway.info().pending()).isEmpty();
+        assertThat(flyway.info().applied()).isNotEmpty();
+    }
 }
