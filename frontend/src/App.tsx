@@ -1,3 +1,4 @@
+import logo from "../logo-mark.png";
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { setCurrentUser } from "./api";
@@ -7,7 +8,6 @@ import EnvironmentPage from "./pages/EnvironmentPage";
 import ProcurementPage from "./pages/ProcurementPage";
 import SalesPage from "./pages/SalesPage";
 import StockPage from "./pages/StockPage";
-import logo from "../logo.png";   // en haut du fichier                       // à la place de src="../logo.png"
 
 const USER_KEY = "greenerp.user";
 
@@ -29,12 +29,12 @@ export default function App() {
   return (
     <div className="layout">
       <header className="topbar">
-        <img 
-          src={logo} 
-          alt="GreenERP" 
-          className="logo-img" 
-          style={{ height: "60px", width: "auto" }} // Solution rapide sans toucher au CSS
-        />
+        <NavLink to="/" className="brand-link" aria-label="GreenERP, tableau de bord">
+          <img src={logo} alt="" />
+          <span>
+            Green<strong>ERP</strong>
+          </span>
+        </NavLink>
         <nav>
           <NavLink to="/" end>
             Tableau de bord

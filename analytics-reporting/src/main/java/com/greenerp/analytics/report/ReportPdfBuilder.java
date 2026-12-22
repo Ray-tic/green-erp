@@ -4,6 +4,9 @@ import com.greenerp.analytics.snapshot.KpiValue;
 import com.greenerp.analytics.snapshot.SectionType;
 import com.greenerp.analytics.snapshot.Snapshot;
 import com.greenerp.analytics.snapshot.SnapshotSection;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -13,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -26,14 +30,27 @@ public final class ReportPdfBuilder {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    private static final int LOGO_PIXEL_WIDTH = 520;
+    private static final int LOGO_PIXEL_HEIGHT = 439;
+    private static final float LOGO_HEIGHT = 80;
+
     private ReportPdfBuilder() {
+    }
+
+    private static byte[] logo() {
+        try (InputStream stream = ReportPdfBuilder.class.getResourceAsStream("/report-logo.jpg")) {
+            return Objects.requireNonNull(stream, "report-logo.jpg").readAllBytes();
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     public static byte[] build(
             Snapshot snapshot, List<SnapshotSection> sections, List<KpiValue> kpis, Instant generatedAt, String author) {
         PdfDocument pdf = new PdfDocument(
-                "GreenERP - Rapport du " + snapshot.getPeriodFrom() + " au " + snapshot.getPeriodTo());
-        pdf.title("Rapport GreenERP");
+                "Rapport du " + snapshot.getPeriodFrom() + " au " + snapshot.getPeriodTo());
+        pdf.image(logo(), LOGO_PIXEL_WIDTH, LOGO_PIXEL_HEIGHT, LOGO_HEIGHT);
+        pdf.title("Rapport d'activité");
         pdf.paragraph("Période demandée : du " + date(snapshot.getPeriodFrom()) + " au " + date(snapshot.getPeriodTo()));
         pdf.paragraph("Généré le " + dateTime(generatedAt) + " par " + author + " - Instantané n° " + snapshot.getId()
                 + " collecté le " + dateTime(snapshot.getTakenAt()));

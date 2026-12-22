@@ -38,7 +38,7 @@ class ReportPdfBuilderTest {
         String content = new String(pdf, StandardCharsets.ISO_8859_1);
 
         assertThat(content).startsWith("%PDF-1.4").endsWith("%%EOF\n");
-        assertThat(content).contains("(Rapport GreenERP)").contains("(Commercial)").contains("(Fournisseurs)");
+        assertThat(content).contains("/Logo Do").contains("(Rapport d'activité)").contains("(Commercial)").contains("(Fournisseurs)");
         assertThat(content).contains("(Chiffre d'affaires)").contains("(1\u202f234,5)".replace('\u202f', ' '));
         assertThat(content).contains("(" + ReportPdfBuilder.MISSING + ")").contains("(Aucun calcul)");
         assertThat(content).contains("Statut : Indisponible").contains("Message : Service indisponible");

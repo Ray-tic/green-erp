@@ -26,10 +26,25 @@ public final class PdfDocument {
     private final String footerLabel;
     private final List<StringBuilder> pages = new ArrayList<>();
     private float y;
+    private Image image;
+
+    private record Image(byte[] jpeg, int pixelWidth, int pixelHeight) {
+    }
 
     public PdfDocument(String footerLabel) {
         this.footerLabel = footerLabel;
         newPage();
+    }
+
+    // Une seule image par document ; le JPEG est intégré tel quel (filtre DCTDecode).
+    public void image(byte[] jpeg, int pixelWidth, int pixelHeight, float height) {
+        ensureSpace(height + 10);
+        image = new Image(jpeg, pixelWidth, pixelHeight);
+        float width = height * pixelWidth / pixelHeight;
+        y -= height;
+        pageContent().append("q ").append(width).append(" 0 0 ").append(height).append(' ')
+                .append(MARGIN).append(' ').append(y).append(" cm /Logo Do Q\n");
+        y -= 10;
     }
 
     public void title(String text) {
@@ -92,14 +107,24 @@ public final class PdfDocument {
         writeObject(out, offsets, "<< /Type /Pages /Kids [" + kids.toString().trim() + "] /Count " + pageCount + " >>");
         writeObject(out, offsets, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
         writeObject(out, offsets, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+        String images = image == null ? "" : " /XObject << /Logo " + (5 + 2 * pageCount) + " 0 R >>";
         for (int index = 0; index < pageCount; index++) {
             int contentObject = 6 + 2 * index;
             writeObject(out, offsets, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + (int) PAGE_WIDTH + " " + (int) PAGE_HEIGHT
-                    + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + contentObject + " 0 R >>");
+                    + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>" + images + " >> /Contents " + contentObject + " 0 R >>");
             byte[] content = contents.get(index);
             offsets.add(out.size());
             out.write(((offsets.size()) + " 0 obj\n<< /Length " + content.length + " >>\nstream\n").getBytes(WIN_ANSI));
             out.write(content);
+            out.write("\nendstream\nendobj\n".getBytes(WIN_ANSI));
+        }
+
+        if (image != null) {
+            offsets.add(out.size());
+            out.write((offsets.size() + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + image.pixelWidth()
+                    + " /Height " + image.pixelHeight() + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode"
+                    + " /Length " + image.jpeg().length + " >>\nstream\n").getBytes(WIN_ANSI));
+            out.write(image.jpeg());
             out.write("\nendstream\nendobj\n".getBytes(WIN_ANSI));
         }
 
