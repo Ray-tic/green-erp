@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f3f7f4; --surface: #ffffff; --text: #10241b; --muted: #567066; --border: #dbe7e0;
-  --primary: #13784a; --primary-text: #ffffff; --danger: #b3261e;
-  --warn-bg: #fff1c9; --warn-text: #765200; --ok-bg: #d9f3e4; --ok-text: #0f5436;
+  --bg: #f4f8f7; --surface: #ffffff; --text: #0b2a40; --muted: #4f6878; --border: #d7e5e4;
+  --primary: #1b7535; --accent: #00718a; --primary-text: #ffffff; --danger: #b3261e;
+  --warn-bg: #fff1c9; --warn-text: #765200; --ok-bg: #dff1df; --ok-text: #17582a;
   --danger-bg: #fce4e2; --danger-text: #8c1d18;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0d1612; --surface: #152019; --text: #e5f0ea; --muted: #99b0a4; --border: #27382f;
-    --primary: #45c085; --primary-text: #07120d; --danger: #f2877f;
-    --warn-bg: #3c3010; --warn-text: #f1cf74; --ok-bg: #143d2a; --ok-text: #93e3b8;
+    --bg: #07161f; --surface: #0e222f; --text: #e4f0f2; --muted: #95adb8; --border: #1f3a49;
+    --primary: #6cc257; --accent: #35b8cc; --primary-text: #04141d; --danger: #f2877f;
+    --warn-bg: #3c3010; --warn-text: #f1cf74; --ok-bg: #173b2a; --ok-text: #a5e29a;
     --danger-bg: #43201e; --danger-text: #f6aaa4;
   }
 }
@@ -20,6 +20,7 @@
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-ink: var(--text);
   --color-muted: var(--muted); --color-line: var(--border); --color-primary: var(--primary);
+  --color-accent: var(--accent);
   --color-on-primary: var(--primary-text); --color-danger: var(--danger);
   --color-warn-bg: var(--warn-bg); --color-warn: var(--warn-text);
   --color-ok-bg: var(--ok-bg); --color-ok: var(--ok-text);
@@ -46,10 +47,11 @@
 
 @layer components {
   .topbar { @apply sticky top-0 z-30 flex flex-wrap items-center gap-6 border-b border-line bg-surface/80 px-6 py-3 backdrop-blur-lg; }
+  .topbar img { @apply dark:rounded-xl dark:bg-white; }
   .brand { @apply text-xl font-extrabold tracking-tight text-primary; }
   nav { @apply flex flex-1 flex-wrap gap-1; }
   nav a { @apply rounded-full px-4 py-1.5 text-sm font-medium text-muted transition hover:bg-ok-bg/60 hover:text-ink; }
-  nav a.active { @apply bg-primary text-on-primary shadow-md shadow-primary/30; }
+  nav a.active { @apply bg-linear-to-r from-primary to-accent text-on-primary shadow-md shadow-primary/30; }
   .user { @apply flex items-center gap-2 text-sm text-muted; }
   .user input { @apply w-44; }
 
@@ -103,12 +105,12 @@
   .subsection { @apply rounded-xl border border-line bg-bg p-4; }
   .subsection-wide { @apply md:col-span-2; }
   .subsection input, .subsection select { @apply bg-surface; }
-  .subsection h3 { @apply mt-0 mb-3 text-base text-primary; }
+  .subsection h3 { @apply mt-0 mb-3 text-base text-accent; }
   .subsection h4 { @apply col-span-full text-xs font-medium text-muted; }
 
   .pulse-ring { @apply pointer-events-none fixed inset-0 z-20 grid place-items-center bg-bg; animation: ring-out 0.2s 0.95s forwards; }
   .pulse-ring-full { @apply z-40; }
-  .pulse-ring span { @apply col-start-1 row-start-1 size-24 rounded-full border-4 border-primary opacity-0; animation: ring 0.65s ease-out forwards; }
+  .pulse-ring span { @apply col-start-1 row-start-1 size-24 rounded-full border-4 border-primary opacity-0 even:border-accent; animation: ring 0.65s ease-out forwards; }
   .pulse-ring span:nth-child(2) { animation-delay: 0.14s; }
   .pulse-ring span:nth-child(3) { animation-delay: 0.28s; }
 }
