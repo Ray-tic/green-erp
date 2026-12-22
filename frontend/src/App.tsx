@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
+import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { setCurrentUser } from "./api";
 import AlertsPage from "./pages/AlertsPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -7,11 +7,19 @@ import EnvironmentPage from "./pages/EnvironmentPage";
 import ProcurementPage from "./pages/ProcurementPage";
 import SalesPage from "./pages/SalesPage";
 import StockPage from "./pages/StockPage";
+import logo from "../logo.png";   // en haut du fichier                       // à la place de src="../logo.png"
 
 const USER_KEY = "greenerp.user";
 
 export default function App() {
   const [user, setUser] = useState(() => localStorage.getItem(USER_KEY) ?? "");
+
+  const { pathname, key } = useLocation();
+  const [firstKey] = useState(key);
+  const [hasNavigated, setHasNavigated] = useState(false);
+  if (!hasNavigated && key !== firstKey) {
+    setHasNavigated(true);
+  }
 
   useEffect(() => {
     setCurrentUser(user);
@@ -21,7 +29,12 @@ export default function App() {
   return (
     <div className="layout">
       <header className="topbar">
-        <span className="brand">GreenERP</span>
+        <img 
+          src={logo} 
+          alt="GreenERP" 
+          className="logo-img" 
+          style={{ height: "60px", width: "auto" }} // Solution rapide sans toucher au CSS
+        />
         <nav>
           <NavLink to="/" end>
             Tableau de bord
@@ -43,7 +56,12 @@ export default function App() {
           />
         </label>
       </header>
-      <main>
+      <div key={`ring-${pathname}`} className={hasNavigated ? "pulse-ring" : "pulse-ring pulse-ring-full"} aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+      <main key={pathname} className="page-enter">
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/stock" element={<StockPage />} />
