@@ -47,7 +47,9 @@
 
 @layer components {
   .topbar { @apply sticky top-0 z-30 flex flex-wrap items-center gap-6 border-b border-line bg-surface/80 px-6 py-3 backdrop-blur-lg; }
-  .topbar img { @apply dark:rounded-xl dark:bg-white; }
+  .brand-link { @apply flex items-center gap-2 text-xl font-extrabold tracking-tight text-primary transition hover:opacity-80; }
+  .brand-link img { @apply h-10 w-auto; }
+  .brand-link strong { @apply font-extrabold text-ink; }
   .brand { @apply text-xl font-extrabold tracking-tight text-primary; }
   nav { @apply flex flex-1 flex-wrap gap-1; }
   nav a { @apply rounded-full px-4 py-1.5 text-sm font-medium text-muted transition hover:bg-ok-bg/60 hover:text-ink; }
