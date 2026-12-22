@@ -150,6 +150,18 @@ La migration `V4` du Core (tables `storage_location`, `location_stock`, `locatio
 Si un pod du Core ne démarre pas après la mise à jour, consulter `kubectl logs deploy/core-management -n green-erp` :
 une erreur Flyway ou de validation Hibernate y apparaît en premier.
 
+## 7 ter. Tests Maven et Docker
+
+Les services avec base de données (`core-management`, `procurement-management`, `sustainability-management`,
+`analytics-reporting`) ont des tests d'intégration qui démarrent PostgreSQL avec Testcontainers : **Docker Desktop doit être
+lancé** pendant `mvnw test`. Plus besoin de port-forward ni de variables `POSTGRES_PASSWORD` pour ces tests.
+
+Pour ne lancer que les tests unitaires (sans Docker) :
+
+```powershell
+.\mvnw.cmd test "-Dtest=!*IntegrationTest,!*ApplicationTests"
+```
+
 ## 8. Désinstallation
 
 ```powershell

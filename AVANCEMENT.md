@@ -1,6 +1,6 @@
 # GreenERP : suivi d'avancement
 
-**Date de mise à jour :** 23 décembre 2026
+**Date de mise à jour :** 24 décembre 2026
 **Référence :** Cahier des charges v1.0 (29 novembre 2026)
 **Branches :** une branche par lot (`feature/core-management`, `feature/analytics`, `feature/gateway`, `feature/containerization`, `feature/sales`), fusionnées dans `main` après validation du scénario du lot
 
@@ -18,6 +18,7 @@
 | Sustainability (consommations, déchets, facteurs, CO₂e traçable, alertes, indicateurs) | Validé par scénario |
 | Lien achats → CO₂e (`GoodsReceived` v2) | Validé par scénario |
 | Analytics (instantanés, tableau de bord, historique, rapports CSV) | Validé (20 tests, résilience) |
+| Tests d'intégration Testcontainers (schéma et requêtes contre un vrai PostgreSQL, 4 services) | **Générés ; à valider** (`mvnw test`, Docker requis) |
 | Emplacements de stockage (Core V4 : emplacements, rangement, répartition du stock) | **Générés, tests unitaires écrits ; à valider** (`test-locations-scenario.ps1`) |
 | Analytics lot 2 (rapport PDF, alertes consolidées, courbes d'évolution, comparaison des fournisseurs) | **Généré, tests unitaires écrits ; à valider** (`test-reporting-scenario.ps1`) |
 | API Gateway (routes, CORS, identifiant de requête, erreurs homogènes) | Validé |
@@ -74,6 +75,7 @@
 | 19 déc. | Frontend et conteneurisation validés, fusionnés dans `main` ; module de ventes (Core V2, section Commercial d'Analytics, page Ventes), validé par scénario |
 | 20 déc. | Factures (Core V3), indicateurs de facturation dans Analytics, carte « Factures » dans la page Ventes ; dates d'événements des commandes et factures tronquées à la microseconde (cohérence entre réponse initiale et rejeu), validé par scénario |
 | 21 déc. | Phase 4, lot 2 : livraisons (Procurement V3), évaluation des fournisseurs, provenance des produits, indicateurs Analytics, cartes dans la page Approvisionnement |
+| 24 déc. | Tests d'intégration Testcontainers : migrations rejouées sur une base vide et schéma validé contre les entités dans chaque service ; requêtes réelles testées (emplacements, factures, notes fournisseurs, sections Analytics) |
 | 23 déc. | Emplacements de stockage (Core V4 : emplacements, rangement, répartition du stock par emplacement, page Stock) |
 | 22 déc. | Phase 6, lot 2 : rapport PDF, alertes consolidées, courbes d'évolution, comparaison des fournisseurs ; correction du type `smallint` de la note fournisseur (phase 4) |
 
@@ -260,7 +262,20 @@ Limites : le PDF utilise les polices standard (caractères hors jeu WinAnsi remp
 
 Limites : pas de réservation par emplacement, pas de capacité ni de dimensions d'emplacement, pas de choix d'emplacement à la livraison d'une commande (prélèvement automatique), pas de transfert vers un emplacement précis d'un autre entrepôt (la destination est non affectée, puis on range).
 
-### 5.15 Conteneurisation et Helm
+### 5.15 Tests d'intégration (Testcontainers)
+
+| Domaine | Contenu |
+|---|---|
+| Principe | Chaque service avec base de données démarre **un** conteneur `postgres:16-alpine` (même version que le cluster) pour toute l'exécution de ses tests ; Flyway rejoue toutes les migrations sur une base vide et Hibernate (`ddl-auto: validate`) contrôle le schéma obtenu contre les entités. Un écart comme le `smallint` de la note fournisseur échoue désormais à `mvnw test`, avant tout déploiement |
+| Mise en œuvre | Dépendance `org.testcontainers:testcontainers` (version gérée par Spring Boot) ; classe de base `AbstractIntegrationTest` par service (conteneur générique, propriétés de connexion injectées dynamiquement, écouteurs RabbitMQ désactivés) ; aucun mot de passe ni port-forward nécessaire |
+| Schéma | `*ApplicationTests` : le contexte démarre sur la base migrée et aucune migration n'est en attente |
+| Requêtes réelles | Core : emplacements (rangement, sorties automatiques, transfert, journal, contraintes) et factures (numérotation, agrégats de la synthèse, annulation, index unique partiel) ; Procurement : notes et évaluation des fournisseurs (colonne `smallint`, contrainte 1 à 5) ; Analytics : contrainte des sections (dont COMMERCIAL) |
+| Isolation | Tests `@Transactional` annulés en fin de test : aucune donnée ne persiste entre tests |
+| Prérequis | Docker démarré. Sans Docker : `mvnw test "-Dtest=!*IntegrationTest,!*ApplicationTests"` |
+
+Limites : RabbitMQ n'est pas démarré dans les tests (les consommateurs sont désactivés : les échanges d'événements restent couverts par les scénarios PowerShell) ; sustainability-management n'a pas encore de test de requête propre, seulement le contrôle de schéma ; chaque service démarre son propre PostgreSQL (quelques secondes de plus par service).
+
+### 5.16 Conteneurisation et Helm
 
 | Domaine | Contenu |
 |---|---|
@@ -289,7 +304,7 @@ Limites : pas de réservation par emplacement, pas de capacité ni de dimensions
 - `LowStockDetected` est publié après commit sans outbox ; `GoodsReceived` utilise une outbox.
 - Pas de reprise automatique sur les consommateurs RabbitMQ : un message en échec va dans la file `*.dlq`.
 - HTTPS, limitation de débit, Ingress : à prévoir avant toute exposition hors poste local.
-- Documentation OpenAPI (Springdoc, version compatible Spring Boot 4 à vérifier) et tests d'intégration Testcontainers.
+- Documentation OpenAPI (Springdoc, version compatible Spring Boot 4 à vérifier) ; tests d'intégration avec RabbitMQ réel et pour sustainability-management.
 - Cluster à un seul nœud, une instance PostgreSQL et RabbitMQ : aucune haute disponibilité.
 
 ### 6.3 Données
@@ -301,13 +316,14 @@ Limites : pas de réservation par emplacement, pas de capacité ni de dimensions
 
 ## 7. Prochaines étapes
 
-1. Compiler et tester : `.\mvnw test` dans `core-management` (37 tests unitaires) et `analytics-reporting` (22), puis `npm test` dans `frontend` (16).
+1. Compiler et tester (**Docker démarré**, les tests d'intégration lancent PostgreSQL) : `.\mvnw test` dans chaque service Maven, puis `npm test` dans `frontend` (23).
 2. Valider la plateforme : `.\scripts\test-platform.ps1 -Upgrade`, puis contrôler la carte « Factures » et le tableau de bord dans l'interface.
 3. Fusionner `feature/invoicing` dans `main` (Pull Request).
 4. Valider le lot 2 de la phase 4 : `.\scripts\test-delivery-scenario.ps1`.
 5. Valider le lot 2 d'Analytics : `.\scripts\test-reporting-scenario.ps1`.
 6. Valider les emplacements de stockage : `.\scripts\test-locations-scenario.ps1`.
-7. Compléments : Testcontainers (migrations contre une vraie base), OpenAPI, CI avec GitHub Actions.
+7. Valider les tests d'intégration : `.\mvnw test` dans les quatre services avec base de données.
+8. Compléments : OpenAPI, CI avec GitHub Actions (les runners GitHub fournissent Docker), authentification Keycloak.
 
 ---
 
