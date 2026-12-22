@@ -7,6 +7,7 @@ import EnvironmentPage from "./pages/EnvironmentPage";
 import ProcurementPage from "./pages/ProcurementPage";
 import SalesPage from "./pages/SalesPage";
 import StockPage from "./pages/StockPage";
+import logo from "../logo.png";   // en haut du fichier                       // à la place de src="../logo.png"
 
 const USER_KEY = "greenerp.user";
 
@@ -29,7 +30,7 @@ export default function App() {
     <div className="layout">
       <header className="topbar">
         <img 
-          src="../logo.png" 
+          src={logo} 
           alt="GreenERP" 
           className="logo-img" 
           style={{ height: "60px", width: "auto" }} // Solution rapide sans toucher au CSS
