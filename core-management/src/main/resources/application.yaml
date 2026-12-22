@@ -3,6 +3,12 @@ server:
 spring:
   application:
     name: core-management
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:3000/auth/realms/greenerp
+          jwk-set-uri: http://localhost:3000/auth/realms/greenerp/protocol/openid-connect/certs
   datasource:
     url: jdbc:postgresql://localhost:5432/green_core
     username: greenerp

@@ -49,6 +49,14 @@ rabbitmq:
     requests: { memory: 256Mi, cpu: 100m }
     limits: { memory: 640Mi, cpu: 1000m }
 
+keycloak:
+  image: quay.io/keycloak/keycloak:26.8.4
+  publicUrl: http://localhost:3000/auth
+  adminPassword: changeme
+  resources:
+    requests: { memory: 384Mi, cpu: 100m }
+    limits: { memory: 768Mi, cpu: 1000m }
+
 applications:
   core-management:
     enabled: true
@@ -60,6 +68,8 @@ applications:
     waitFor: ["postgres:5432", "rabbitmq:5672"]
     env:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/green_core
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:3000/auth/realms/greenerp
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/greenerp/protocol/openid-connect/certs
     resources:
       requests: { memory: 256Mi, cpu: 100m }
       limits: { memory: 512Mi, cpu: 1000m }
@@ -126,6 +136,7 @@ applications:
     waitFor: ["api-gateway:8080"]
     env:
       GATEWAY_URL: http://api-gateway:8080
+      KEYCLOAK_URL: http://keycloak:8080
     resources:
       requests: { memory: 32Mi, cpu: 20m }
       limits: { memory: 96Mi, cpu: 300m }

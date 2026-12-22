@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+  namespace: {{ .Values.namespace }}
+data:
+  greenerp-realm.json: |-
+    {{- .Files.Get "files/greenerp-realm.json" | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    app: keycloak
+  ports:
+    - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: {{ .Values.namespace }}
+spec:
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      initContainers:
+        - name: create-database
+          image: {{ .Values.postgres.image }}
+          command: ["sh", "-c"]
+          args:
+            - |
+              until pg_isready -h postgres; do sleep 2; done
+              psql -h postgres -d green_core -tAc "SELECT 1 FROM pg_database WHERE datname='green_keycloak'" | grep -q 1 \
+                || psql -h postgres -d green_core -c "CREATE DATABASE green_keycloak"
+          env:
+            - { name: PGUSER, value: {{ .Values.postgres.user | quote }} }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: green-erp-secrets, key: POSTGRES_PASSWORD } }
+      containers:
+        - name: keycloak
+          image: {{ .Values.keycloak.image }}
+          args: ["start-dev", "--import-realm"]
+          env:
+            - { name: KC_DB, value: postgres }
+            - { name: KC_DB_URL, value: "jdbc:postgresql://postgres:5432/green_keycloak" }
+            - { name: KC_DB_USERNAME, value: {{ .Values.postgres.user | quote }} }
+            - name: KC_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: green-erp-secrets, key: POSTGRES_PASSWORD } }
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: green-erp-secrets, key: KEYCLOAK_ADMIN_PASSWORD } }
+            - { name: KC_HOSTNAME, value: {{ .Values.keycloak.publicUrl | quote }} }
+            - { name: KC_HTTP_RELATIVE_PATH, value: /auth }
+            - { name: KC_HTTP_ENABLED, value: "true" }
+            - { name: KC_PROXY_HEADERS, value: xforwarded }
+            - { name: KC_HEALTH_ENABLED, value: "true" }
+          ports:
+            - containerPort: 8080
+            - name: management
+              containerPort: 9000
+          startupProbe:
+            httpGet: { path: /auth/health/started, port: management }
+            periodSeconds: 5
+            failureThreshold: 72
+          readinessProbe:
+            httpGet: { path: /auth/health/ready, port: management }
+          resources:
+            {{- toYaml .Values.keycloak.resources | nindent 12 }}
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import }
+      volumes:
+        - name: realm
+          configMap: { name: keycloak-realm }
