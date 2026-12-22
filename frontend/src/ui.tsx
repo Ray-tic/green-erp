@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ApiError } from "./api";
 import { statusLabel } from "./format";
 
@@ -93,5 +93,30 @@ export function Missing({ note }: { note?: string | null }) {
     <span className="muted" title={note ?? undefined}>
       Non disponible
     </span>
+  );
+}
+
+const VISIBLE_ROWS = 10;
+
+export function DataTable({ children }: { children: ReactNode }) {
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const container = scroller.current!;
+    const table = container.querySelector("table")!;
+    const fit = () => {
+      const firstHiddenRow = table.tBodies[0]?.rows[VISIBLE_ROWS];
+      container.style.maxHeight = firstHiddenRow ? `${firstHiddenRow.offsetTop}px` : "";
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={scroller} className="table-scroll" tabIndex={0}>
+      <table>{children}</table>
+    </div>
   );
 }

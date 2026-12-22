@@ -3,7 +3,7 @@ import { get, patch, post } from "../api";
 import { formatDate, formatNumber, monthStartIso, qualityLabel, queryString, statusLabel, todayIso, toNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
 import type { Alert, EmissionFactor, EnvironmentSummary, PurchaseEmission, ResourceType, Threshold } from "../types";
-import { Badge, Card, ErrorBanner, Field, Loading, Missing, StatusBadge, SuccessBanner } from "../ui";
+import { Badge, Card, ErrorBanner, Field, Loading, Missing, StatusBadge, SuccessBanner, DataTable } from "../ui";
 
 function SummaryCard({ summary, from, to }: { summary: EnvironmentSummary; from: string; to: string }) {
   const total = summary.total;
@@ -242,7 +242,7 @@ function AlertsCard({
 
   return (
     <Card title="Seuils et alertes">
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>Mois</th>
@@ -280,7 +280,7 @@ function AlertsCard({
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
       <h3>Seuils actifs ({thresholds.filter((threshold) => threshold.active).length})</h3>
       <ul className="plain">
         {thresholds.filter((threshold) => threshold.active).map((threshold) => (
@@ -320,7 +320,7 @@ function AlertsCard({
 function FactorsCard({ factors }: { factors: EmissionFactor[] }) {
   return (
     <Card title="Facteurs d'émission utilisés">
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>Activité</th>
@@ -345,7 +345,7 @@ function FactorsCard({ factors }: { factors: EmissionFactor[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </DataTable>
     </Card>
   );
 }
@@ -353,7 +353,7 @@ function FactorsCard({ factors }: { factors: EmissionFactor[] }) {
 function PurchaseEmissionsCard({ emissions }: { emissions: PurchaseEmission[] }) {
   return (
     <Card title="Émissions des achats reçus">
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>Reçu le</th>
@@ -403,7 +403,7 @@ function PurchaseEmissionsCard({ emissions }: { emissions: PurchaseEmission[] })
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
     </Card>
   );
 }

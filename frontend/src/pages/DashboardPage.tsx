@@ -3,7 +3,7 @@ import { download, get, post } from "../api";
 import { formatDate, formatDateTime, formatNumber, metricLabel } from "../format";
 import { useAction, useAsync } from "../hooks";
 import type { Dashboard, DashboardSection, Kpi, ReportInfo } from "../types";
-import { Card, ErrorBanner, Loading, Missing, StatusBadge, SuccessBanner } from "../ui";
+import { Card, ErrorBanner, Loading, Missing, StatusBadge, SuccessBanner, DataTable } from "../ui";
 import SupplierComparisonCard from "./SupplierComparisonCard";
 import TrendCard from "./TrendCard";
 
@@ -15,7 +15,7 @@ function KpiTable({ kpis }: { kpis: Kpi[] }) {
     return <p className="muted">Aucun indicateur.</p>;
   }
   return (
-    <table>
+    <DataTable>
       <thead>
         <tr>
           <th>Indicateur</th>
@@ -36,7 +36,7 @@ function KpiTable({ kpis }: { kpis: Kpi[] }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </DataTable>
   );
 }
 

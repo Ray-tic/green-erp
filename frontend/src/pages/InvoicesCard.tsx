@@ -2,7 +2,7 @@ import { patch } from "../api";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "../format";
 import { useAction } from "../hooks";
 import type { Invoice, PageResponse } from "../types";
-import { Badge, Card, ErrorBanner, StatusBadge, SuccessBanner } from "../ui";
+import { Badge, Card, ErrorBanner, StatusBadge, SuccessBanner, DataTable } from "../ui";
 
 export default function InvoicesCard({
   invoices,
@@ -29,7 +29,7 @@ export default function InvoicesCard({
 
   return (
     <Card title="Factures">
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>Numéro</th>
@@ -83,7 +83,7 @@ export default function InvoicesCard({
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
       <ErrorBanner error={action.error} />
       <SuccessBanner message={action.done} />
     </Card>

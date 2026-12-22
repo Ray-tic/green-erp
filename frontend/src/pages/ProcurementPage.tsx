@@ -3,7 +3,7 @@ import { get, patch, post } from "../api";
 import { formatDate, formatDateTime, formatNumber, formatQuantity, qualityLabel, queryString, toNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
 import type { Comparison, Delivery, Offer, PurchaseOrder, PurchaseRequest, Supplier, Warehouse } from "../types";
-import { Badge, Card, ErrorBanner, Field, Loading, Missing, StatusBadge, SuccessBanner } from "../ui";
+import { Badge, Card, ErrorBanner, Field, Loading, Missing, StatusBadge, SuccessBanner, DataTable } from "../ui";
 import DeliveriesCard from "./DeliveriesCard";
 import ProvenanceCard from "./ProvenanceCard";
 import SupplierEvaluationCard from "./SupplierEvaluationCard";
@@ -169,7 +169,7 @@ function OfferComparison({
       <Loading loading={comparison.loading && !comparison.data} />
       {comparison.data && comparison.data.entries.length === 0 && <p className="muted">Aucune offre enregistrée.</p>}
       {comparison.data && comparison.data.entries.length > 0 && (
-        <table>
+        <DataTable>
           <thead>
             <tr>
               <th>Rang</th>
@@ -223,7 +223,7 @@ function OfferComparison({
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
       <p className="muted">
         Une donnée CO₂e absente n'est pas comptée comme zéro : le critère environnemental est alors ignoré pour cette
@@ -256,7 +256,7 @@ function RequestsCard({
     <Card title="Demandes d'achat">
       <ErrorBanner error={action.error} />
       <SuccessBanner message={action.done} />
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>N°</th>
@@ -306,7 +306,7 @@ function RequestsCard({
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
     </Card>
   );
 }
@@ -390,7 +390,7 @@ function OrdersCard({
     <Card title="Commandes d'achat">
       <ErrorBanner error={action.error} />
       <SuccessBanner message={action.done} />
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>N°</th>
@@ -460,7 +460,7 @@ function OrdersCard({
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
       {orders.filter((order) => order.id === receivingId).map((order) => (
         <ReceptionForm
           key={order.id}
@@ -491,7 +491,7 @@ function SuppliersCard({ suppliers, onChanged }: { suppliers: Supplier[]; onChan
 
   return (
     <Card title="Fournisseurs">
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>Nom</th>
@@ -508,7 +508,7 @@ function SuppliersCard({ suppliers, onChanged }: { suppliers: Supplier[]; onChan
             </tr>
           ))}
         </tbody>
-      </table>
+      </DataTable>
       <form onSubmit={submit} className="form-inline">
         <Field label="Nom">
           <input {...form.bind("name")} required maxLength={150} />

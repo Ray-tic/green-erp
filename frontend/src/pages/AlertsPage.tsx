@@ -3,7 +3,7 @@ import { get } from "../api";
 import { formatDateTime, queryString, statusLabel } from "../format";
 import { useAsync } from "../hooks";
 import type { AlertList } from "../types";
-import { Badge, Card, ErrorBanner, Loading, StatusBadge } from "../ui";
+import { Badge, Card, ErrorBanner, Loading, StatusBadge, DataTable } from "../ui";
 
 const TYPES = ["LOW_STOCK", "LATE_DELIVERY", "OVERDUE_INVOICE", "ENVIRONMENT"];
 
@@ -46,7 +46,7 @@ export default function AlertsPage() {
         </p>
       )}
       <Card title={`Alertes en cours (${data?.alerts.length ?? 0})`}>
-        <table>
+        <DataTable>
           <thead>
             <tr>
               <th>Gravité</th>
@@ -78,7 +78,7 @@ export default function AlertsPage() {
               </tr>
             )}
           </tbody>
-        </table>
+        </DataTable>
       </Card>
     </>
   );
