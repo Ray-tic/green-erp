@@ -66,7 +66,6 @@ Java 21, Spring Boot 4, Spring Cloud Gateway, PostgreSQL 16, RabbitMQ, React, Ty
 - Windows avec WSL 2 et Docker Desktop (Kubernetes activé, mode Kubeadm)
 - `kubectl` et `helm`
 - Pour le développement local : JDK 21 et Node.js 22
-- Environ 8 Go de RAM
 
 ## Installation
 
