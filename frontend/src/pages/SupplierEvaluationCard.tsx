@@ -2,7 +2,7 @@ import { get, post } from "../api";
 import { formatNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
 import type { PurchaseOrder, Supplier, SupplierEvaluation } from "../types";
-import { Badge, Card, ErrorBanner, Field, Loading, Missing, SuccessBanner } from "../ui";
+import { Badge, Card, ErrorBanner, Field, Loading, Missing, SuccessBanner, DataTable } from "../ui";
 
 function criterionCell(evaluation: SupplierEvaluation, code: string) {
   const criterion = evaluation.criteria.find((item) => item.code === code);
@@ -106,7 +106,7 @@ export default function SupplierEvaluationCard({
     <Card title="Évaluation des fournisseurs">
       <ErrorBanner error={evaluations.error} />
       <Loading loading={evaluations.loading && !evaluations.data} />
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>Fournisseur</th>
@@ -154,7 +154,7 @@ export default function SupplierEvaluationCard({
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
       <p className="muted">
         Scores sur 100. Un critère sans donnée n'est pas compté comme zéro : il est ignoré et les poids des autres
         critères sont renormalisés. La fiabilité CO₂e mesure la qualité des données fournies (vérifiée, estimée,

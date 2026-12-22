@@ -3,7 +3,7 @@ import { get, post } from "../api";
 import { formatDateTime, formatNumber, formatQuantity, queryString, statusLabel, toNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
 import type { Category, PageResponse, Product, StockLevel, StockMovement, StorageLocation, Warehouse } from "../types";
-import { Badge, Card, ErrorBanner, Field, Loading, SuccessBanner } from "../ui";
+import { Badge, Card, ErrorBanner, Field, Loading, SuccessBanner, DataTable } from "../ui";
 import LocationsCard from "./LocationsCard";
 
 function MovementForm({ products, warehouses, onDone }: { products: Product[]; warehouses: Warehouse[]; onDone: () => void }) {
@@ -137,7 +137,9 @@ function ReferenceForms({ categories, onDone }: { categories: Category[]; onDone
 
   return (
     <Card title="Référentiel (catégories, entrepôts, produits)">
-      <div className="form-columns">
+      <div className="subsections">
+        <section className="subsection">
+          <h3>Catégories</h3>
         <form
           className="form-grid"
           onSubmit={(event) => {
@@ -145,7 +147,7 @@ function ReferenceForms({ categories, onDone }: { categories: Category[]; onDone
             void create("/core/categories", category.values, "Catégorie créée", category.reset);
           }}
         >
-          <h3>Nouvelle catégorie</h3>
+          <h4>Nouvelle catégorie</h4>
           <Field label="Nom">
             <input {...category.bind("name")} required maxLength={100} />
           </Field>
@@ -153,6 +155,9 @@ function ReferenceForms({ categories, onDone }: { categories: Category[]; onDone
             <button className="secondary" disabled={action.busy}>Créer</button>
           </div>
         </form>
+        </section>
+        <section className="subsection">
+          <h3>Entrepôts</h3>
         <form
           className="form-grid"
           onSubmit={(event) => {
@@ -160,7 +165,7 @@ function ReferenceForms({ categories, onDone }: { categories: Category[]; onDone
             void create("/core/warehouses", warehouse.values, "Entrepôt créé", warehouse.reset);
           }}
         >
-          <h3>Nouvel entrepôt</h3>
+          <h4>Nouvel entrepôt</h4>
           <Field label="Code">
             <input {...warehouse.bind("code")} required maxLength={30} />
           </Field>
@@ -171,6 +176,9 @@ function ReferenceForms({ categories, onDone }: { categories: Category[]; onDone
             <button className="secondary" disabled={action.busy}>Créer</button>
           </div>
         </form>
+        </section>
+        <section className="subsection subsection-wide">
+          <h3>Produits</h3>
         <form
           className="form-grid"
           onSubmit={(event) => {
@@ -184,7 +192,7 @@ function ReferenceForms({ categories, onDone }: { categories: Category[]; onDone
             );
           }}
         >
-          <h3>Nouveau produit</h3>
+          <h4>Nouveau produit</h4>
           <Field label="Référence">
             <input {...product.bind("reference")} required maxLength={50} />
           </Field>
@@ -211,6 +219,7 @@ function ReferenceForms({ categories, onDone }: { categories: Category[]; onDone
             <button className="secondary" disabled={action.busy}>Créer</button>
           </div>
         </form>
+        </section>
       </div>
       <ErrorBanner error={action.error} />
       <SuccessBanner message={action.done} />
@@ -224,7 +233,7 @@ export default function StockPage() {
   const categories = useAsync(() => get<Category[]>("/core/categories"), []);
   const levels = useAsync(() => get<StockLevel[]>("/core/stock/levels"), []);
   const movements = useAsync(
-    () => get<PageResponse<StockMovement>>(`/core/stock/movements${queryString({ size: 10 })}`),
+    () => get<PageResponse<StockMovement>>(`/core/stock/movements${queryString({ size: 100 })}`),
     [],
   );
 
@@ -249,7 +258,7 @@ export default function StockPage() {
       <ErrorBanner error={error} />
       <Loading loading={products.loading && !products.data} />
       <Card title="Niveaux de stock">
-        <table>
+        <DataTable>
           <thead>
             <tr>
               <th>Référence</th>
@@ -286,12 +295,12 @@ export default function StockPage() {
               </tr>
             )}
           </tbody>
-        </table>
+        </DataTable>
       </Card>
       <MovementForm products={products.data ?? []} warehouses={warehouses.data ?? []} onDone={reloadAll} />
       <LocationsCard products={products.data ?? []} warehouses={warehouses.data ?? []} onChanged={reloadAll} />
       <Card title="Derniers mouvements">
-        <table>
+        <DataTable>
           <thead>
             <tr>
               <th>Date</th>
@@ -316,7 +325,7 @@ export default function StockPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </Card>
       <ReferenceForms categories={categories.data ?? []} onDone={reloadAll} />
     </>

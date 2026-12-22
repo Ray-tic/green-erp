@@ -3,7 +3,7 @@ import { get } from "../api";
 import { formatDateTime, formatNumber, qualityLabel } from "../format";
 import { useAsync } from "../hooks";
 import type { Product, Provenance } from "../types";
-import { Badge, Card, ErrorBanner, Field, Loading, Missing } from "../ui";
+import { Badge, Card, ErrorBanner, Field, Loading, Missing, DataTable } from "../ui";
 
 export default function ProvenanceCard() {
   const [productId, setProductId] = useState("");
@@ -36,7 +36,7 @@ export default function ProvenanceCard() {
           <h3>
             Pays d'origine ({formatNumber(data.totalReceived)} {data.unit} reçus)
           </h3>
-          <table>
+          <DataTable>
             <thead>
               <tr>
                 <th>Pays</th>
@@ -55,9 +55,9 @@ export default function ProvenanceCard() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
           <h3>Détail par commande</h3>
-          <table>
+          <DataTable>
             <thead>
               <tr>
                 <th>Commande</th>
@@ -96,7 +96,7 @@ export default function ProvenanceCard() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </>
       )}
     </Card>

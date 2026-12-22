@@ -3,7 +3,7 @@ import { get, patch, post, put } from "../api";
 import { formatDateTime, formatMoney, formatNumber, queryString, toNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
 import type { Customer, Invoice, PageResponse, Product, SalesOrder, SalesOrderStatus, Warehouse } from "../types";
-import { Card, ErrorBanner, Field, Loading, StatusBadge, SuccessBanner } from "../ui";
+import { Card, ErrorBanner, Field, Loading, StatusBadge, SuccessBanner, DataTable } from "../ui";
 import InvoicesCard from "./InvoicesCard";
 
 interface LineDraft {
@@ -119,7 +119,7 @@ function OrderForm({
             <input {...form.bind("notes")} maxLength={500} />
           </Field>
         </div>
-        <table>
+        <DataTable>
           <thead>
             <tr>
               <th>Produit</th>
@@ -173,7 +173,7 @@ function OrderForm({
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
         <div className="toolbar">
           <button type="button" className="secondary" onClick={() => setLines((current) => [...current, EMPTY_LINE])}>
             Ajouter une ligne
@@ -215,7 +215,7 @@ function OrdersTable({
   onInvoice: (order: SalesOrder) => void;
 }) {
   return (
-    <table>
+    <DataTable>
       <thead>
         <tr>
           <th>Numéro</th>
@@ -282,7 +282,7 @@ function OrdersTable({
           </tr>
         )}
       </tbody>
-    </table>
+    </DataTable>
   );
 }
 
@@ -315,7 +315,7 @@ function CustomerCard({ customers, onDone }: { customers: Customer[]; onDone: ()
 
   return (
     <Card title="Clients">
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>Code</th>
@@ -349,7 +349,7 @@ function CustomerCard({ customers, onDone }: { customers: Customer[]; onDone: ()
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
       <form onSubmit={submit} className="form-grid">
         <h3>Nouveau client</h3>
         <Field label="Code">

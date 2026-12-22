@@ -1,7 +1,7 @@
 import { formatNumber } from "../format";
 import { pivotSuppliers, SUPPLIER_COLUMNS } from "../suppliers";
 import type { Kpi } from "../types";
-import { Card, Missing } from "../ui";
+import { Card, Missing, DataTable } from "../ui";
 
 export default function SupplierComparisonCard({ kpis }: { kpis: Kpi[] }) {
   const rows = pivotSuppliers(kpis);
@@ -10,7 +10,7 @@ export default function SupplierComparisonCard({ kpis }: { kpis: Kpi[] }) {
       {rows.length === 0 ? (
         <p className="muted">Aucune donnée fournisseur : actualisez les données une fois des offres saisies.</p>
       ) : (
-        <table>
+        <DataTable>
           <thead>
             <tr>
               <th>Fournisseur</th>
@@ -36,7 +36,7 @@ export default function SupplierComparisonCard({ kpis }: { kpis: Kpi[] }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
       <p className="muted">
         Classement par note d'évaluation. Les critères sans donnée sont affichés « Non disponible » et ne comptent pas

@@ -3,7 +3,7 @@ import { get, patch, post } from "../api";
 import { formatNumber, queryString, toNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
 import type { Placement, Product, StorageLocation, Warehouse } from "../types";
-import { Badge, Card, ErrorBanner, Field, Missing, SuccessBanner } from "../ui";
+import { Badge, Card, ErrorBanner, Field, Missing, SuccessBanner, DataTable } from "../ui";
 
 const UNASSIGNED_LABEL = "Non affecté (zone de réception)";
 
@@ -189,7 +189,7 @@ export default function LocationsCard({
       {!warehouseId && <p className="muted">Choisissez un entrepôt pour gérer ses emplacements et ranger son stock.</p>}
       {warehouseId && (
         <>
-          <table>
+          <DataTable>
             <thead>
               <tr>
                 <th>Code</th>
@@ -223,9 +223,9 @@ export default function LocationsCard({
                 </tr>
               )}
             </tbody>
-          </table>
+          </DataTable>
           <h3>Répartition du stock de l'entrepôt</h3>
-          <table>
+          <DataTable>
             <thead>
               <tr>
                 <th>Produit</th>
@@ -264,7 +264,7 @@ export default function LocationsCard({
                 </tr>
               )}
             </tbody>
-          </table>
+          </DataTable>
           <div className="form-columns">
             <LocationForm warehouseId={warehouseId} onDone={() => void reload()} />
             <MoveForm

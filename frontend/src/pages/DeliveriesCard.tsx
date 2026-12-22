@@ -2,7 +2,7 @@ import { patch, post } from "../api";
 import { formatDate, formatDateTime, formatNumber, toNumber } from "../format";
 import { useAction, useFields } from "../hooks";
 import type { Delivery, PurchaseOrder } from "../types";
-import { Badge, Card, ErrorBanner, Field, Missing, StatusBadge, SuccessBanner } from "../ui";
+import { Badge, Card, ErrorBanner, Field, Missing, StatusBadge, SuccessBanner, DataTable } from "../ui";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -104,7 +104,7 @@ export default function DeliveriesCard({
 
   return (
     <Card title="Suivi des livraisons">
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>N°</th>
@@ -169,7 +169,7 @@ export default function DeliveriesCard({
             </tr>
           )}
         </tbody>
-      </table>
+      </DataTable>
       <p className="muted">
         La réception d'une livraison (bouton « Réception » d'une commande, en choisissant la livraison) la passe à «
         Livrée » et met à jour le stock.
