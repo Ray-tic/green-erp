@@ -16,13 +16,16 @@ ERP durable destiné aux petites et moyennes entreprises : il réunit la gestion
 | Ventes | Clients, commandes, factures (émission, paiement, annulation) |
 | Approvisionnement | Fournisseurs, demandes d'achat, comparaison des offres, commandes, livraisons, réceptions, évaluation, provenance |
 | Durabilité | Consommations, déchets, facteurs d'émission, calcul CO₂e traçable, alertes |
-| Analytics | Tableau de bord, historique, alertes consolidées, rapports CSV et PDF |
+| Analytics | Tableau de bord, historique, alertes consolidées, rapports CSV et PDF avec logo |
+| Sécurité | Connexion Keycloak (OIDC avec PKCE), droits par rôle, HTTPS local |
+| Interface | Thème aux couleurs du logo, page de connexion animée en français |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   UI[Frontend React] --> GW[API Gateway]
+  UI -. connexion .-> KC[Keycloak]
   GW --> CORE[Core Management]
   GW --> PROC[Procurement]
   GW --> SUS[Sustainability]
@@ -39,14 +42,15 @@ flowchart LR
   ANA -. REST .-> SUS
 ```
 
-| Composant | Dossier | Port local |
-|---|---|---|
-| Interface web | `frontend` | 3000 |
-| API Gateway | `api-gateway` | 8080 |
-| Core Management | `core-management` | 8081 |
-| Procurement Management | `procurement-management` | 8082 |
-| Sustainability Management | `sustainability-management` | 8083 |
-| Analytics & Reporting | `analytics-reporting` | 8084 |
+| Composant | Dossier |
+|---|---|
+| Interface web | `frontend` |
+| API Gateway | `api-gateway` |
+| Core Management | `core-management` |
+| Procurement Management | `procurement-management` |
+| Sustainability Management | `sustainability-management` |
+| Analytics & Reporting | `analytics-reporting` |
+| Keycloak et thème de connexion | `deploy/helm/green-erp` |
 
 Chaque service métier possède sa propre base logique PostgreSQL.
 
@@ -59,13 +63,13 @@ Chaque service métier possède sa propre base logique PostgreSQL.
 
 ## Technologies
 
-Java 21, Spring Boot 4, Spring Cloud Gateway, PostgreSQL 16, RabbitMQ, React, TypeScript, Vite, Tailwind CSS, Docker, Kubernetes, Helm, Testcontainers.
+Java 21, Spring Boot 4, Spring Cloud Gateway, PostgreSQL 16, RabbitMQ, Keycloak 26, React, TypeScript, Vite, Tailwind CSS, Docker, Kubernetes, Helm, Testcontainers.
 
 ## Prérequis
 
 - Windows avec WSL 2 et Docker Desktop (Kubernetes activé, mode Kubeadm)
-- `kubectl` et `helm`
-- Pour le développement local : JDK 21 et Node.js 22
+- `kubectl`, `helm` et [`mkcert`](https://github.com/FiloSottile/mkcert)
+- Pour les tests et le développement : JDK 21 et Node.js 22
 
 ## Installation
 
@@ -74,9 +78,9 @@ git clone https://github.com/Ray-tic/green-erp.git
 cd green-erp
 ```
 
-### Option A : Kubernetes (recommandé)
+### 1. Configuration
 
-1. Créez `deploy/helm/green-erp/values-light.yaml` (ignoré par Git) :
+Créez `deploy/helm/green-erp/values-light.yaml` (ignoré par Git) :
 
 ```yaml
 postgres:
@@ -89,60 +93,61 @@ rabbitmq:
   resources:
     requests: { memory: 256Mi, cpu: 100m }
     limits: { memory: 640Mi, cpu: 1000m }
+keycloak:
+  adminPassword: <mot-de-passe-admin>
+  analyticsClientSecret: <secret-long-et-aleatoire>
 ```
 
-2. Construisez les images et déployez :
+### 2. Certificat HTTPS
+
+À faire avant le premier déploiement :
 
 ```powershell
 kubectl config use-context docker-desktop
+kubectl create namespace green-erp
+kubectl label namespace green-erp app.kubernetes.io/managed-by=Helm
+kubectl annotate namespace green-erp meta.helm.sh/release-name=green-erp meta.helm.sh/release-namespace=default
+
+mkcert -install
+mkcert -cert-file "$env:TEMP\greenerp.crt" -key-file "$env:TEMP\greenerp.key" localhost
+kubectl create secret tls greenerp-tls -n green-erp --cert="$env:TEMP\greenerp.crt" --key="$env:TEMP\greenerp.key"
+Remove-Item "$env:TEMP\greenerp.crt", "$env:TEMP\greenerp.key"
+```
+
+### 3. Déploiement
+
+```powershell
 .\scripts\deploy-local.ps1
+kubectl port-forward -n green-erp svc/frontend 3000:3000 3443:3443
 ```
 
-3. Ouvrez l'interface sur http://localhost:3000 après :
+L'application est sur https://localhost:3443.
 
-```powershell
-kubectl port-forward -n green-erp svc/frontend 3000:3000
-```
+### 4. Configuration de Keycloak (première installation)
 
-### Option B : développement local
+Ouvrez https://localhost:3443/auth/admin avec `admin`, puis choisissez le realm **greenerp** (pas `master`) :
 
-1. Créez un fichier `.env` à la racine (ignoré par Git) :
+1. **Clients → greenerp-web** : ajoutez `https://localhost:3443/*` dans *Valid redirect URIs* et *Valid post logout redirect URIs*, et `https://localhost:3443` dans *Web origins*.
+2. **Users → Add user** : créez un utilisateur, définissez son mot de passe (*Credentials*) et ses rôles (*Role mapping*).
 
-```
-POSTGRES_PASSWORD=<votre-mot-de-passe>
-RABBITMQ_PASSWORD=<votre-mot-de-passe>
-```
+Le thème `greenerp` et la langue française sont définis dans le fichier du realm. Keycloak n'importe ce fichier que si le realm n'existe pas : sur une installation existante, réglez **Realm settings → Themes** et **Localization** à la main.
 
-2. Démarrez PostgreSQL et RabbitMQ :
+### Rôles
 
-```powershell
-docker compose up -d
-```
+Tout utilisateur connecté peut consulter.
 
-3. Dans **chaque** terminal d'un service Java, depuis la racine, chargez les variables puis lancez le service :
-
-```powershell
-Get-Content .env | Where-Object { $_ -match '=' } | ForEach-Object {
-  $name, $value = $_ -split '=', 2
-  Set-Item "env:$name" $value
-}
-cd core-management
-.\mvnw.cmd spring-boot:run
-```
-
-Répétez pour `procurement-management`, `sustainability-management`, `analytics-reporting` et `api-gateway`.
-
-4. Lancez l'interface :
-
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
+| Rôle | Droit de modification |
+|---|---|
+| `ADMIN` | Tout |
+| `STOCK` | Produits, entrepôts, stock |
+| `SALES` | Clients, commandes, factures |
+| `PURCHASING` | Approvisionnement |
+| `ENVIRONMENT` | Données environnementales |
+| `MANAGEMENT` | Rapports et collectes |
 
 ## Utilisation
 
-1. Saisissez votre nom dans le champ **Utilisateur** (traçabilité).
+1. Connectez-vous : votre nom d'utilisateur est enregistré avec les opérations.
 2. **Stock** : créez une catégorie, un entrepôt et un produit avec un seuil, puis enregistrez une entrée.
 3. **Stock** : faites une sortie qui passe sous le seuil.
 4. **Approvisionnement** : validez la demande créée, saisissez des offres, commandez et réceptionnez.
@@ -161,9 +166,10 @@ npm test
 npm run build
 ```
 
-Les scénarios de bout en bout sont dans `scripts/test-*.ps1`. Pour valider la plateforme déployée :
+Les scénarios de bout en bout sont dans `scripts/test-*.ps1`. Ceux qui passent par l'API demandent un client de test Keycloak `greenerp-tests` (compte de service avec le rôle `ADMIN`), à créer dans la console, et son secret :
 
 ```powershell
+$env:GREENERP_TEST_SECRET = "<secret-du-client>"
 .\scripts\test-platform.ps1 -Persistence -Upgrade
 ```
 
@@ -176,10 +182,12 @@ helm history green-erp
 .\scripts\backup-databases.ps1
 ```
 
-Voir le [guide de déploiement](docs/deploiement-kubernetes.md) pour le diagnostic et la restauration, et le [suivi d'avancement](AVANCEMENT.md) pour le détail des réalisations.
+Voir la [documentation de sécurité](docs/securite.md), le [guide de déploiement](docs/deploiement-kubernetes.md) pour le diagnostic et la restauration, et le [suivi d'avancement](AVANCEMENT.md) pour le détail des réalisations.
 
 ## Limites actuelles
 
-- Aucune authentification : l'en-tête `X-User` n'est pas vérifié. N'exposez pas l'application.
-- Pas de gestion des rôles, pas de HTTPS.
+- Keycloak tourne en mode `start-dev`.
+- Le trafic interne au cluster reste en HTTP, sans limitation de débit.
+- Le certificat HTTPS est local : n'exposez pas l'application.
+- La connexion à l'interface n'est prévue que via le déploiement Kubernetes, pas avec `npm run dev`.
 - Cluster à un seul nœud : aucune haute disponibilité.
