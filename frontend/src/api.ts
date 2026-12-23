@@ -17,8 +17,13 @@ export class ApiError extends Error {
 }
 
 let currentUser = "";
+let tokenProvider: () => Promise<string | undefined> = async () => undefined;
 
-// L'en-tête X-User n'est pas une authentification : il sert à tracer les opérations jusqu'à l'arrivée de Keycloak.
+export function setTokenProvider(provider: typeof tokenProvider): void {
+  tokenProvider = provider;
+}
+
+// X-User reste envoyé pour la traçabilité des services qui ne valident pas encore le jeton.
 export function setCurrentUser(user: string): void {
   currentUser = user.replace(/[^\x20-\x7E]/g, "").trim();
 }
@@ -45,6 +50,10 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   }
   if (currentUser) {
     headers["X-User"] = currentUser;
+  }
+  const token = await tokenProvider();
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
   }
   let response: Response;
   try {

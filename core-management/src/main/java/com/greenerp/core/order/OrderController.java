@@ -2,6 +2,7 @@ package com.greenerp.core.order;
 
 import com.greenerp.core.common.PageResponse;
 import jakarta.validation.Valid;
+import java.security.Principal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,7 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -20,9 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/customer-orders")
 @RequiredArgsConstructor
 public class OrderController {
-
-    private static final String USER_HEADER = "X-User";
-    private static final String DEFAULT_USER = "system";
 
     private final OrderService orderService;
 
@@ -43,8 +40,8 @@ public class OrderController {
     @ResponseStatus(HttpStatus.CREATED)
     public OrderDtos.Response create(
             @Valid @RequestBody OrderDtos.Request request,
-            @RequestHeader(value = USER_HEADER, defaultValue = DEFAULT_USER) String user) {
-        return orderService.create(request, user);
+            Principal principal) {
+        return orderService.create(request, principal.getName());
     }
 
     @PutMapping("/{id}")
@@ -59,8 +56,8 @@ public class OrderController {
 
     @PatchMapping("/{id}/deliver")
     public OrderDtos.Response deliver(
-            @PathVariable Long id, @RequestHeader(value = USER_HEADER, defaultValue = DEFAULT_USER) String user) {
-        return orderService.deliver(id, user);
+            @PathVariable Long id, Principal principal) {
+        return orderService.deliver(id, principal.getName());
     }
 
     @PatchMapping("/{id}/cancel")

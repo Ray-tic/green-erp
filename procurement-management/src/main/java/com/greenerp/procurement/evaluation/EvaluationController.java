@@ -1,13 +1,13 @@
 package com.greenerp.procurement.evaluation;
 
 import jakarta.validation.Valid;
+import java.security.Principal;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,9 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/suppliers")
 public class EvaluationController {
-
-    private static final String USER_HEADER = "X-User";
-    private static final String DEFAULT_USER = "system";
 
     private final SupplierEvaluationService evaluationService;
 
@@ -45,7 +42,7 @@ public class EvaluationController {
     public EvaluationDtos.RatingResponse rate(
             @PathVariable Long id,
             @Valid @RequestBody EvaluationDtos.RatingRequest request,
-            @RequestHeader(value = USER_HEADER, defaultValue = DEFAULT_USER) String user) {
-        return evaluationService.addRating(id, request, user);
+            Principal principal) {
+        return evaluationService.addRating(id, request, principal.getName());
     }
 }

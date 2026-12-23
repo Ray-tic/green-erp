@@ -74,6 +74,10 @@ spec:
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
+            {{- if $app.serviceClient }}
+            - name: ANALYTICS_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: green-erp-secrets, key: ANALYTICS_CLIENT_SECRET } }
+            {{- end }}
             {{- if $app.usesDatabase }}
             - name: POSTGRES_PASSWORD
               valueFrom:

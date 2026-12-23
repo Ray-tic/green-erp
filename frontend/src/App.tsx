@@ -1,19 +1,15 @@
-import logo from "../logo-mark.png";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { setCurrentUser } from "./api";
+import { signOut } from "./auth";
 import AlertsPage from "./pages/AlertsPage";
 import DashboardPage from "./pages/DashboardPage";
 import EnvironmentPage from "./pages/EnvironmentPage";
 import ProcurementPage from "./pages/ProcurementPage";
 import SalesPage from "./pages/SalesPage";
 import StockPage from "./pages/StockPage";
+import logo from "../logo.png";   // en haut du fichier                       // à la place de src="../logo.png"
 
-const USER_KEY = "greenerp.user";
-
-export default function App() {
-  const [user, setUser] = useState(() => localStorage.getItem(USER_KEY) ?? "");
-
+export default function App({ username }: { username: string }) {
   const { pathname, key } = useLocation();
   const [firstKey] = useState(key);
   const [hasNavigated, setHasNavigated] = useState(false);
@@ -21,20 +17,15 @@ export default function App() {
     setHasNavigated(true);
   }
 
-  useEffect(() => {
-    setCurrentUser(user);
-    localStorage.setItem(USER_KEY, user);
-  }, [user]);
-
   return (
     <div className="layout">
       <header className="topbar">
-        <NavLink to="/" className="brand-link" aria-label="GreenERP, tableau de bord">
-          <img src={logo} alt="" />
-          <span>
-            Green<strong>ERP</strong>
-          </span>
-        </NavLink>
+        <img 
+          src={logo} 
+          alt="GreenERP" 
+          className="logo-img" 
+          style={{ height: "60px", width: "auto" }} // Solution rapide sans toucher au CSS
+        />
         <nav>
           <NavLink to="/" end>
             Tableau de bord
@@ -45,16 +36,12 @@ export default function App() {
           <NavLink to="/approvisionnement">Approvisionnement</NavLink>
           <NavLink to="/environnement">Environnement</NavLink>
         </nav>
-        <label className="user">
-          <span>Utilisateur</span>
-          <input
-            value={user}
-            onChange={(event) => setUser(event.target.value)}
-            placeholder="nom (traçabilité)"
-            maxLength={100}
-            title="Ce nom est enregistré avec chaque opération. Ce n'est pas une authentification."
-          />
-        </label>
+        <div className="user">
+          <span>{username}</span>
+          <button type="button" onClick={() => void signOut()}>
+            Se déconnecter
+          </button>
+        </div>
       </header>
       <div key={`ring-${pathname}`} className={hasNavigated ? "pulse-ring" : "pulse-ring pulse-ring-full"} aria-hidden="true">
         <span />

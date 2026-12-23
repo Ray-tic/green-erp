@@ -5,7 +5,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -17,12 +19,13 @@ public class RestSourceClient implements SourceClient {
     private final String name;
     private final RestClient client;
 
-    public RestSourceClient(String name, String baseUrl) {
+    public RestSourceClient(String name, String baseUrl, ClientHttpRequestInterceptor authentication) {
         this.name = name;
         JdkClientHttpRequestFactory factory =
                 new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
         factory.setReadTimeout(READ_TIMEOUT);
-        this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
+        this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory)
+                .requestInterceptor(authentication).build();
     }
 
     @Override
@@ -31,7 +34,7 @@ public class RestSourceClient implements SourceClient {
             List<Map<String, Object>> body = client.get().uri(path).retrieve()
                     .body(new ParameterizedTypeReference<List<Map<String, Object>>>() { });
             return body == null ? List.of() : body;
-        } catch (RestClientException exception) {
+        } catch (RestClientException | OAuth2AuthorizationException exception) {
             throw new SourceUnavailableException(name, exception);
         }
     }
@@ -42,7 +45,7 @@ public class RestSourceClient implements SourceClient {
             Map<String, Object> body = client.get().uri(path).retrieve()
                     .body(new ParameterizedTypeReference<Map<String, Object>>() { });
             return body == null ? Map.of() : body;
-        } catch (RestClientException exception) {
+        } catch (RestClientException | OAuth2AuthorizationException exception) {
             throw new SourceUnavailableException(name, exception);
         }
     }

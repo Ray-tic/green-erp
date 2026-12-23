@@ -2,13 +2,13 @@ package com.greenerp.core.stock;
 
 import com.greenerp.core.common.PageResponse;
 import jakarta.validation.Valid;
+import java.security.Principal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -18,9 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/stock")
 @RequiredArgsConstructor
 public class StockController {
-
-    private static final String USER_HEADER = "X-User";
-    private static final String DEFAULT_USER = "system";
 
     private final StockService stockService;
 
@@ -43,23 +40,23 @@ public class StockController {
     @ResponseStatus(HttpStatus.CREATED)
     public StockDtos.MovementResponse entry(
             @Valid @RequestBody StockDtos.EntryRequest request,
-            @RequestHeader(value = USER_HEADER, defaultValue = DEFAULT_USER) String user) {
-        return stockService.recordEntry(request, user);
+            Principal principal) {
+        return stockService.recordEntry(request, principal.getName());
     }
 
     @PostMapping("/exits")
     @ResponseStatus(HttpStatus.CREATED)
     public StockDtos.MovementResponse exit(
             @Valid @RequestBody StockDtos.ExitRequest request,
-            @RequestHeader(value = USER_HEADER, defaultValue = DEFAULT_USER) String user) {
-        return stockService.recordExit(request, user);
+            Principal principal) {
+        return stockService.recordExit(request, principal.getName());
     }
 
     @PostMapping("/transfers")
     @ResponseStatus(HttpStatus.CREATED)
     public List<StockDtos.MovementResponse> transfer(
             @Valid @RequestBody StockDtos.TransferRequest request,
-            @RequestHeader(value = USER_HEADER, defaultValue = DEFAULT_USER) String user) {
-        return stockService.recordTransfer(request, user);
+            Principal principal) {
+        return stockService.recordTransfer(request, principal.getName());
     }
 }
