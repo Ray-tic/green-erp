@@ -115,7 +115,7 @@ applications:
     port: 8084
     usesDatabase: true
     usesRabbit: true
-    waitFor: ["postgres:5432", "rabbitmq:5672"]
+    waitFor: ["postgres:5432", "rabbitmq:5672", "keycloak:8080"]
     env:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/green_analytics
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: https://localhost:3443/auth/realms/greenerp
