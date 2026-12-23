@@ -3,7 +3,7 @@
 $ErrorActionPreference = "Stop"
 if (-not $env:GREENERP_TEST_SECRET) { throw "Définissez `$env:GREENERP_TEST_SECRET (secret du client greenerp-tests)" }
 
-$token = (Invoke-RestMethod -Method Post -Uri "http://localhost:3000/auth/realms/greenerp/protocol/openid-connect/token" -Body @{
+$token = (Invoke-RestMethod -Method Post -Uri "https://localhost:3443/auth/realms/greenerp/protocol/openid-connect/token" -Body @{
     grant_type = "client_credentials"; client_id = "greenerp-tests"; client_secret = $env:GREENERP_TEST_SECRET
 }).access_token
 
