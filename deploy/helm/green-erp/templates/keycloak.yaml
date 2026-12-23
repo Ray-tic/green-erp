@@ -8,6 +8,21 @@ data:
     {{- .Files.Get "files/greenerp-realm.json" | nindent 4 }}
 ---
 apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-theme
+  namespace: {{ .Values.namespace }}
+data:
+  theme.properties: |-
+    {{- .Files.Get "files/theme/theme.properties" | nindent 4 }}
+  greenerp.css: |-
+    {{- .Files.Get "files/theme/greenerp.css" | nindent 4 }}
+  logo-ring.svg: |-
+    {{- .Files.Get "files/theme/logo-ring.svg" | nindent 4 }}
+binaryData:
+  logo-mark.png: {{ .Files.Get "files/theme/logo-mark.png" | b64enc }}
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: keycloak
@@ -33,6 +48,8 @@ spec:
     metadata:
       labels:
         app: keycloak
+      annotations:
+        checksum/theme: {{ (.Files.Glob "files/theme/*").AsConfig | sha256sum }}
     spec:
       securityContext:
         runAsNonRoot: true
@@ -84,6 +101,12 @@ spec:
             {{- toYaml .Values.keycloak.resources | nindent 12 }}
           volumeMounts:
             - { name: realm, mountPath: /opt/keycloak/data/import }
+            - { name: theme, mountPath: /opt/keycloak/themes/greenerp/login/theme.properties, subPath: theme.properties }
+            - { name: theme, mountPath: /opt/keycloak/themes/greenerp/login/resources/css/greenerp.css, subPath: greenerp.css }
+            - { name: theme, mountPath: /opt/keycloak/themes/greenerp/login/resources/img/logo-mark.png, subPath: logo-mark.png }
+            - { name: theme, mountPath: /opt/keycloak/themes/greenerp/login/resources/img/logo-ring.svg, subPath: logo-ring.svg }
       volumes:
         - name: realm
           configMap: { name: keycloak-realm }
+        - name: theme
+          configMap: { name: keycloak-theme }

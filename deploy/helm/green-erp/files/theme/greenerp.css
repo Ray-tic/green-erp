@@ -1,0 +1,90 @@
+:root {
+  --green-bg: #f4f8f7; --green-surface: #ffffff; --green-text: #0b2a40; --green-muted: #4f6878;
+  --green-border: #d7e5e4; --green-primary: #1b7535; --green-accent: #00718a; --green-on-primary: #ffffff;
+  --pf-v5-global--primary-color--100: var(--green-primary);
+  --pf-v5-global--primary-color--200: var(--green-accent);
+  --pf-v5-global--link--Color: var(--green-accent);
+  --pf-v5-global--link--Color--hover: var(--green-primary);
+  --pf-v5-global--active-color--100: var(--green-accent);
+}
+
+:root.pf-v5-theme-dark {
+  --green-bg: #07161f; --green-surface: #0e222f; --green-text: #e4f0f2; --green-muted: #95adb8;
+  --green-border: #1f3a49; --green-primary: #6cc257; --green-accent: #35b8cc; --green-on-primary: #04141d;
+  --pf-v5-global--primary-color--100: var(--green-primary);
+  --pf-v5-global--link--Color: var(--green-accent);
+}
+
+.login-pf body, body#keycloak-bg {
+  min-height: 100vh;
+  background: var(--green-bg) !important;
+  color: var(--green-text);
+}
+
+body#keycloak-bg::before, body#keycloak-bg::after {
+  content: ""; position: fixed; width: 60vmax; height: 60vmax; border-radius: 50%;
+  pointer-events: none; opacity: 0.22; filter: blur(70px);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+body#keycloak-bg::before { top: -25vmax; left: -20vmax; background: #00809a; }
+body#keycloak-bg::after { bottom: -30vmax; right: -20vmax; background: #4ba645; animation-delay: -7s; }
+
+.pf-v5-c-login { position: relative; z-index: 1; background: transparent; }
+.pf-v5-c-login__container { display: flex; flex-direction: column; justify-content: center; width: min(40rem, 100%); max-width: none; margin-inline: auto; }
+
+#kc-header { overflow: visible; }
+#kc-header-wrapper > * { display: none !important; }
+#kc-header-wrapper {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  padding: 0 0 1.25rem; font-size: 0; text-transform: none;
+}
+#kc-header-wrapper::before {
+  content: ""; width: 12rem; height: 7.5rem; position: relative; z-index: 1;
+  background: url("../img/logo-mark.png") center / 9rem no-repeat;
+  animation: float 4s ease-in-out infinite;
+}
+#kc-header-wrapper::after { content: "GreenERP"; font-size: 2rem; font-weight: 800; letter-spacing: normal; color: var(--green-text); }
+
+#kc-header::before, #kc-header::after {
+  content: ""; position: absolute; top: 0; left: calc(50% - 6rem); width: 12rem; height: 7.5rem;
+  background: url("../img/logo-ring.svg") center / 11rem no-repeat;
+  opacity: 0; pointer-events: none; animation: emit 3.2s ease-out infinite;
+}
+#kc-header::after { animation-delay: 1.6s; }
+#kc-header { position: relative; }
+
+.pf-v5-c-login__main {
+  background: var(--green-surface); border: 1px solid var(--green-border) !important; border-radius: 1.25rem;
+  box-shadow: 0 20px 50px rgb(11 42 64 / 0.14); overflow: hidden; margin: 0;
+  animation: rise 0.6s ease-out both;
+}
+.pf-v5-c-login__main::before {
+  content: ""; display: block; height: 4px;
+  background: linear-gradient(90deg, #00809a, #4ba645, #00809a) 0 0 / 200% 100%;
+  animation: flow 4s linear infinite;
+}
+.pf-v5-c-login__main .pf-v5-c-title { color: var(--green-text); }
+
+.pf-v5-c-form-control { border-radius: 0.6rem; overflow: hidden; }
+.pf-v5-c-form-control:focus-within { box-shadow: 0 0 0 3px rgb(0 128 154 / 0.3); }
+
+.pf-v5-c-button.pf-m-primary {
+  background: linear-gradient(90deg, var(--green-primary), var(--green-accent));
+  color: var(--green-on-primary); border-radius: 999px; font-weight: 700;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.pf-v5-c-button.pf-m-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(0 113 138 / 0.35); }
+
+@keyframes drift { to { transform: translate(12vmax, 8vmax) scale(1.15); } }
+@keyframes float { 50% { transform: translateY(-6px); } }
+@keyframes emit { 0% { opacity: 0.8; transform: scale(0.85); } 100% { opacity: 0; transform: scale(2); } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes flow { to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+:root { --keycloak-card-top-color: transparent; }
+.pf-v5-c-login__container .pf-v5-c-login__main, .pf-v5-c-login__container #kc-header { width: 100%; max-width: none; }
+.pf-v5-c-login__main-header { border-top: 0 !important; }
