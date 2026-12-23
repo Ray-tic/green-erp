@@ -1,6 +1,9 @@
 {
   "realm": "greenerp",
   "loginTheme": "greenerp",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
   "enabled": true,
   "sslRequired": "external",
   "roles": {

@@ -30,9 +30,10 @@ body#keycloak-bg::before { top: -25vmax; left: -20vmax; background: #00809a; }
 body#keycloak-bg::after { bottom: -30vmax; right: -20vmax; background: #4ba645; animation-delay: -7s; }
 
 .pf-v5-c-login { position: relative; z-index: 1; background: transparent; }
-.pf-v5-c-login__container { display: flex; flex-direction: column; justify-content: center; max-width: 28rem; margin-inline: auto; }
+.pf-v5-c-login__container { display: flex; flex-direction: column; justify-content: center; width: min(40rem, 100%); max-width: none; margin-inline: auto; }
 
 #kc-header { overflow: visible; }
+#kc-header-wrapper > * { display: none !important; }
 #kc-header-wrapper {
   position: relative; display: flex; flex-direction: column; align-items: center;
   padding: 0 0 1.25rem; font-size: 0; text-transform: none;
@@ -53,7 +54,7 @@ body#keycloak-bg::after { bottom: -30vmax; right: -20vmax; background: #4ba645; 
 #kc-header { position: relative; }
 
 .pf-v5-c-login__main {
-  background: var(--green-surface); border: 1px solid var(--green-border); border-radius: 1.25rem;
+  background: var(--green-surface); border: 1px solid var(--green-border) !important; border-radius: 1.25rem;
   box-shadow: 0 20px 50px rgb(11 42 64 / 0.14); overflow: hidden; margin: 0;
   animation: rise 0.6s ease-out both;
 }
@@ -83,3 +84,7 @@ body#keycloak-bg::after { bottom: -30vmax; right: -20vmax; background: #4ba645; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+:root { --keycloak-card-top-color: transparent; }
+.pf-v5-c-login__container .pf-v5-c-login__main, .pf-v5-c-login__container #kc-header { width: 100%; max-width: none; }
+.pf-v5-c-login__main-header { border-top: 0 !important; }
