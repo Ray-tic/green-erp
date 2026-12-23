@@ -3,6 +3,21 @@ server:
 spring:
   application:
     name: analytics-reporting
+  security:
+    oauth2:
+      client:
+        registration:
+          analytics:
+            client-id: greenerp-analytics
+            client-secret: ${ANALYTICS_CLIENT_SECRET:not-configured}
+            authorization-grant-type: client_credentials
+        provider:
+          analytics:
+            token-uri: http://localhost:3000/auth/realms/greenerp/protocol/openid-connect/token
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:3000/auth/realms/greenerp
+          jwk-set-uri: http://localhost:3000/auth/realms/greenerp/protocol/openid-connect/certs
   datasource:
     url: jdbc:postgresql://localhost:5432/green_analytics
     username: greenerp

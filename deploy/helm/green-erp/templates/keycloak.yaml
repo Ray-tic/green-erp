@@ -63,6 +63,8 @@ spec:
             - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
             - name: KC_BOOTSTRAP_ADMIN_PASSWORD
               valueFrom: { secretKeyRef: { name: green-erp-secrets, key: KEYCLOAK_ADMIN_PASSWORD } }
+            - name: ANALYTICS_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: green-erp-secrets, key: ANALYTICS_CLIENT_SECRET } }
             - { name: KC_HOSTNAME, value: {{ .Values.keycloak.publicUrl | quote }} }
             - { name: KC_HTTP_RELATIVE_PATH, value: /auth }
             - { name: KC_HTTP_ENABLED, value: "true" }

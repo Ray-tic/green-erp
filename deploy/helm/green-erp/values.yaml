@@ -53,6 +53,7 @@ keycloak:
   image: quay.io/keycloak/keycloak:26.8.4
   publicUrl: http://localhost:3000/auth
   adminPassword: changeme
+  analyticsClientSecret: changeme
   resources:
     requests: { memory: 384Mi, cpu: 100m }
     limits: { memory: 768Mi, cpu: 1000m }
@@ -84,6 +85,8 @@ applications:
     waitFor: ["postgres:5432", "rabbitmq:5672"]
     env:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/green_procurement
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:3000/auth/realms/greenerp
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/greenerp/protocol/openid-connect/certs
     resources:
       requests: { memory: 256Mi, cpu: 100m }
       limits: { memory: 512Mi, cpu: 1000m }
@@ -98,6 +101,8 @@ applications:
     waitFor: ["postgres:5432", "rabbitmq:5672"]
     env:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/green_sustainability
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:3000/auth/realms/greenerp
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/greenerp/protocol/openid-connect/certs
     resources:
       requests: { memory: 256Mi, cpu: 100m }
       limits: { memory: 512Mi, cpu: 1000m }
@@ -105,6 +110,7 @@ applications:
   analytics-reporting:
     enabled: true
     image: green-erp/analytics-reporting
+    serviceClient: true
     tag: "0.1.0"
     port: 8084
     usesDatabase: true
@@ -112,6 +118,9 @@ applications:
     waitFor: ["postgres:5432", "rabbitmq:5672"]
     env:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/green_analytics
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:3000/auth/realms/greenerp
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/greenerp/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_ANALYTICS_TOKEN_URI: http://keycloak:8080/auth/realms/greenerp/protocol/openid-connect/token
     resources:
       requests: { memory: 256Mi, cpu: 100m }
       limits: { memory: 512Mi, cpu: 1000m }
