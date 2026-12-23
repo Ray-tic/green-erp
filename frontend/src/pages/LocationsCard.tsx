@@ -1,3 +1,4 @@
+import Can from "../Can";
 import { useState } from "react";
 import { get, patch, post } from "../api";
 import { formatNumber, queryString, toNumber } from "../format";
@@ -22,25 +23,27 @@ function LocationForm({ warehouseId, onDone }: { warehouseId: string; onDone: ()
   }
 
   return (
-    <form onSubmit={submit} className="form-grid">
-      <h3>Nouvel emplacement</h3>
-      <Field label="Code (ex. A-01-2)">
-        <input {...form.bind("code")} required maxLength={30} />
-      </Field>
-      <Field label="Nom">
-        <input {...form.bind("name")} required maxLength={100} />
-      </Field>
-      <Field label="Description">
-        <input {...form.bind("description")} maxLength={255} />
-      </Field>
-      <div className="form-actions">
-        <button className="secondary" disabled={action.busy}>
-          Créer
-        </button>
-      </div>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </form>
+    <Can role="STOCK">
+      <form onSubmit={submit} className="form-grid">
+        <h3>Nouvel emplacement</h3>
+        <Field label="Code (ex. A-01-2)">
+          <input {...form.bind("code")} required maxLength={30} />
+        </Field>
+        <Field label="Nom">
+          <input {...form.bind("name")} required maxLength={100} />
+        </Field>
+        <Field label="Description">
+          <input {...form.bind("description")} maxLength={255} />
+        </Field>
+        <div className="form-actions">
+          <button className="secondary" disabled={action.busy}>
+            Créer
+          </button>
+        </div>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </form>
+    </Can>
   );
 }
 
@@ -77,50 +80,52 @@ function MoveForm({
   }
 
   return (
-    <form onSubmit={submit} className="form-grid">
-      <h3>Ranger ou déplacer du stock</h3>
-      <Field label="Produit en stock">
-        <select {...form.bind("productId")} required>
-          <option value="">Choisir…</option>
-          {placements.map((placement) => (
-            <option key={placement.productId} value={placement.productId}>
-              {placement.productReference} — {placement.productName}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Depuis">
-        <select {...form.bind("from")}>
-          <option value="">{UNASSIGNED_LABEL}</option>
-          {locations.map((location) => (
-            <option key={location.id} value={location.id}>
-              {location.code} — {location.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Vers">
-        <select {...form.bind("to")}>
-          <option value="">{UNASSIGNED_LABEL}</option>
-          {usable.map((location) => (
-            <option key={location.id} value={location.id}>
-              {location.code} — {location.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Quantité">
-        <input {...form.bind("quantity")} inputMode="decimal" required />
-      </Field>
-      <Field label="Motif">
-        <input {...form.bind("reason")} maxLength={255} />
-      </Field>
-      <div className="form-actions">
-        <button disabled={action.busy}>Déplacer</button>
-      </div>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </form>
+    <Can role="STOCK">
+      <form onSubmit={submit} className="form-grid">
+        <h3>Ranger ou déplacer du stock</h3>
+        <Field label="Produit en stock">
+          <select {...form.bind("productId")} required>
+            <option value="">Choisir…</option>
+            {placements.map((placement) => (
+              <option key={placement.productId} value={placement.productId}>
+                {placement.productReference} — {placement.productName}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Depuis">
+          <select {...form.bind("from")}>
+            <option value="">{UNASSIGNED_LABEL}</option>
+            {locations.map((location) => (
+              <option key={location.id} value={location.id}>
+                {location.code} — {location.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Vers">
+          <select {...form.bind("to")}>
+            <option value="">{UNASSIGNED_LABEL}</option>
+            {usable.map((location) => (
+              <option key={location.id} value={location.id}>
+                {location.code} — {location.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Quantité">
+          <input {...form.bind("quantity")} inputMode="decimal" required />
+        </Field>
+        <Field label="Motif">
+          <input {...form.bind("reason")} maxLength={255} />
+        </Field>
+        <div className="form-actions">
+          <button disabled={action.busy}>Déplacer</button>
+        </div>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </form>
+    </Can>
   );
 }
 
@@ -208,9 +213,11 @@ export default function LocationsCard({
                   <td>{location.active ? <Badge tone="ok">Actif</Badge> : <Badge>Désactivé</Badge>}</td>
                   <td>
                     {location.active && (
-                      <button className="secondary" disabled={action.busy} onClick={() => void deactivate(location)}>
-                        Désactiver
-                      </button>
+                      <Can role="STOCK">
+                        <button className="secondary" disabled={action.busy} onClick={() => void deactivate(location)}>
+                          Désactiver
+                        </button>
+                      </Can>
                     )}
                   </td>
                 </tr>

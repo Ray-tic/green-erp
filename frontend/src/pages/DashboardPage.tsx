@@ -1,3 +1,4 @@
+import Can from "../Can";
 import { useState } from "react";
 import { download, get, post } from "../api";
 import { formatDate, formatDateTime, formatNumber, metricLabel } from "../format";
@@ -102,15 +103,21 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="toolbar">
-          <button onClick={refreshData} disabled={refresh.busy}>
-            {refresh.busy ? "Collecte en cours…" : "Actualiser les données"}
-          </button>
-          <button className="secondary" onClick={() => void generateReport("csv")} disabled={report.busy}>
-            {report.busy ? "Génération…" : "Rapport CSV du mois"}
-          </button>
-          <button className="secondary" onClick={() => void generateReport("pdf")} disabled={report.busy}>
-            {report.busy ? "Génération…" : "Rapport PDF du mois"}
-          </button>
+          <Can role="MANAGEMENT">
+            <button onClick={refreshData} disabled={refresh.busy}>
+              {refresh.busy ? "Collecte en cours…" : "Actualiser les données"}
+            </button>
+          </Can>
+          <Can role="MANAGEMENT">
+            <button className="secondary" onClick={() => void generateReport("csv")} disabled={report.busy}>
+              {report.busy ? "Génération…" : "Rapport CSV du mois"}
+            </button>
+          </Can>
+          <Can role="MANAGEMENT">
+            <button className="secondary" onClick={() => void generateReport("pdf")} disabled={report.busy}>
+              {report.busy ? "Génération…" : "Rapport PDF du mois"}
+            </button>
+          </Can>
         </div>
       </div>
       <ErrorBanner error={refresh.error ?? report.error ?? dashboard.error} />

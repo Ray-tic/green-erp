@@ -1,3 +1,4 @@
+import Can from "../Can";
 import { useMemo } from "react";
 import { get, post } from "../api";
 import { formatDateTime, formatNumber, formatQuantity, queryString, statusLabel, toNumber } from "../format";
@@ -53,72 +54,74 @@ function MovementForm({ products, warehouses, onDone }: { products: Product[]; w
   }
 
   return (
-    <Card title="Mouvement de stock">
-      <form onSubmit={submit} className="form-grid">
-        <Field label="Type">
-          <select {...form.bind("type")}>
-            <option value="entries">Entrée</option>
-            <option value="exits">Sortie</option>
-            <option value="transfers">Transfert</option>
-          </select>
-        </Field>
-        <Field label="Produit">
-          <select {...form.bind("productId")} required>
-            <option value="">Choisir…</option>
-            {products.filter((p) => p.active).map((product) => (
-              <option key={product.id} value={product.id}>
-                {product.reference} — {product.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label={values.type === "transfers" ? "Entrepôt source" : "Entrepôt"}>
-          <select {...form.bind("warehouseId")} required>
-            <option value="">Choisir…</option>
-            {warehouses.filter((w) => w.active).map((warehouse) => (
-              <option key={warehouse.id} value={warehouse.id}>
-                {warehouse.code} — {warehouse.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {values.type !== "transfers" && (
-          <Field label="Emplacement (facultatif)">
-            <select {...form.bind("locationId")}>
-              <option value="">{values.type === "entries" ? "Non affecté (zone de réception)" : "Automatique (non affecté d'abord)"}</option>
-              {locations.data?.filter((location) => location.active).map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.code} — {location.name}
+    <Can role="STOCK">
+      <Card title="Mouvement de stock">
+        <form onSubmit={submit} className="form-grid">
+          <Field label="Type">
+            <select {...form.bind("type")}>
+              <option value="entries">Entrée</option>
+              <option value="exits">Sortie</option>
+              <option value="transfers">Transfert</option>
+            </select>
+          </Field>
+          <Field label="Produit">
+            <select {...form.bind("productId")} required>
+              <option value="">Choisir…</option>
+              {products.filter((p) => p.active).map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.reference} — {product.name}
                 </option>
               ))}
             </select>
           </Field>
-        )}
-        {values.type === "transfers" && (
-          <Field label="Entrepôt destination">
-            <select {...form.bind("destinationId")} required>
+          <Field label={values.type === "transfers" ? "Entrepôt source" : "Entrepôt"}>
+            <select {...form.bind("warehouseId")} required>
               <option value="">Choisir…</option>
-              {warehouses.filter((w) => w.active && String(w.id) !== values.warehouseId).map((warehouse) => (
+              {warehouses.filter((w) => w.active).map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.code} — {warehouse.name}
                 </option>
               ))}
             </select>
           </Field>
-        )}
-        <Field label="Quantité">
-          <input {...form.bind("quantity")} inputMode="decimal" required />
-        </Field>
-        <Field label="Motif">
-          <input {...form.bind("reason")} maxLength={255} />
-        </Field>
-        <div className="form-actions">
-          <button disabled={action.busy}>Enregistrer</button>
-        </div>
-      </form>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </Card>
+          {values.type !== "transfers" && (
+            <Field label="Emplacement (facultatif)">
+              <select {...form.bind("locationId")}>
+                <option value="">{values.type === "entries" ? "Non affecté (zone de réception)" : "Automatique (non affecté d'abord)"}</option>
+                {locations.data?.filter((location) => location.active).map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.code} — {location.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          {values.type === "transfers" && (
+            <Field label="Entrepôt destination">
+              <select {...form.bind("destinationId")} required>
+                <option value="">Choisir…</option>
+                {warehouses.filter((w) => w.active && String(w.id) !== values.warehouseId).map((warehouse) => (
+                  <option key={warehouse.id} value={warehouse.id}>
+                    {warehouse.code} — {warehouse.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          <Field label="Quantité">
+            <input {...form.bind("quantity")} inputMode="decimal" required />
+          </Field>
+          <Field label="Motif">
+            <input {...form.bind("reason")} maxLength={255} />
+          </Field>
+          <div className="form-actions">
+            <button disabled={action.busy}>Enregistrer</button>
+          </div>
+        </form>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </Card>
+    </Can>
   );
 }
 
@@ -136,94 +139,96 @@ function ReferenceForms({ categories, onDone }: { categories: Category[]; onDone
   }
 
   return (
-    <Card title="Référentiel (catégories, entrepôts, produits)">
-      <div className="subsections">
-        <section className="subsection">
-          <h3>Catégories</h3>
-        <form
-          className="form-grid"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void create("/core/categories", category.values, "Catégorie créée", category.reset);
-          }}
-        >
-          <h4>Nouvelle catégorie</h4>
-          <Field label="Nom">
-            <input {...category.bind("name")} required maxLength={100} />
-          </Field>
-          <div className="form-actions">
-            <button className="secondary" disabled={action.busy}>Créer</button>
-          </div>
-        </form>
-        </section>
-        <section className="subsection">
-          <h3>Entrepôts</h3>
-        <form
-          className="form-grid"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void create("/core/warehouses", warehouse.values, "Entrepôt créé", warehouse.reset);
-          }}
-        >
-          <h4>Nouvel entrepôt</h4>
-          <Field label="Code">
-            <input {...warehouse.bind("code")} required maxLength={30} />
-          </Field>
-          <Field label="Nom">
-            <input {...warehouse.bind("name")} required maxLength={100} />
-          </Field>
-          <div className="form-actions">
-            <button className="secondary" disabled={action.busy}>Créer</button>
-          </div>
-        </form>
-        </section>
-        <section className="subsection subsection-wide">
-          <h3>Produits</h3>
-        <form
-          className="form-grid"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const { categoryId, minimumThreshold, ...rest } = product.values;
-            void create(
-              "/core/products",
-              { ...rest, categoryId: Number(categoryId), minimumThreshold: toNumber(minimumThreshold) },
-              "Produit créé",
-              product.reset,
-            );
-          }}
-        >
-          <h4>Nouveau produit</h4>
-          <Field label="Référence">
-            <input {...product.bind("reference")} required maxLength={50} />
-          </Field>
-          <Field label="Nom">
-            <input {...product.bind("name")} required maxLength={150} />
-          </Field>
-          <Field label="Catégorie">
-            <select {...product.bind("categoryId")} required>
-              <option value="">Choisir…</option>
-              {categories.filter((c) => c.active).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Unité">
-            <input {...product.bind("unit")} required maxLength={20} />
-          </Field>
-          <Field label="Seuil minimal">
-            <input {...product.bind("minimumThreshold")} inputMode="decimal" required />
-          </Field>
-          <div className="form-actions">
-            <button className="secondary" disabled={action.busy}>Créer</button>
-          </div>
-        </form>
-        </section>
-      </div>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </Card>
+    <Can role="STOCK">
+      <Card title="Référentiel (catégories, entrepôts, produits)">
+        <div className="subsections">
+          <section className="subsection">
+            <h3>Catégories</h3>
+          <form
+            className="form-grid"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void create("/core/categories", category.values, "Catégorie créée", category.reset);
+            }}
+          >
+            <h4>Nouvelle catégorie</h4>
+            <Field label="Nom">
+              <input {...category.bind("name")} required maxLength={100} />
+            </Field>
+            <div className="form-actions">
+              <button className="secondary" disabled={action.busy}>Créer</button>
+            </div>
+          </form>
+          </section>
+          <section className="subsection">
+            <h3>Entrepôts</h3>
+          <form
+            className="form-grid"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void create("/core/warehouses", warehouse.values, "Entrepôt créé", warehouse.reset);
+            }}
+          >
+            <h4>Nouvel entrepôt</h4>
+            <Field label="Code">
+              <input {...warehouse.bind("code")} required maxLength={30} />
+            </Field>
+            <Field label="Nom">
+              <input {...warehouse.bind("name")} required maxLength={100} />
+            </Field>
+            <div className="form-actions">
+              <button className="secondary" disabled={action.busy}>Créer</button>
+            </div>
+          </form>
+          </section>
+          <section className="subsection subsection-wide">
+            <h3>Produits</h3>
+          <form
+            className="form-grid"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const { categoryId, minimumThreshold, ...rest } = product.values;
+              void create(
+                "/core/products",
+                { ...rest, categoryId: Number(categoryId), minimumThreshold: toNumber(minimumThreshold) },
+                "Produit créé",
+                product.reset,
+              );
+            }}
+          >
+            <h4>Nouveau produit</h4>
+            <Field label="Référence">
+              <input {...product.bind("reference")} required maxLength={50} />
+            </Field>
+            <Field label="Nom">
+              <input {...product.bind("name")} required maxLength={150} />
+            </Field>
+            <Field label="Catégorie">
+              <select {...product.bind("categoryId")} required>
+                <option value="">Choisir…</option>
+                {categories.filter((c) => c.active).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Unité">
+              <input {...product.bind("unit")} required maxLength={20} />
+            </Field>
+            <Field label="Seuil minimal">
+              <input {...product.bind("minimumThreshold")} inputMode="decimal" required />
+            </Field>
+            <div className="form-actions">
+              <button className="secondary" disabled={action.busy}>Créer</button>
+            </div>
+          </form>
+          </section>
+        </div>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </Card>
+    </Can>
   );
 }
 

@@ -1,3 +1,4 @@
+import Can from "../Can";
 import { useState } from "react";
 import { get, patch, post } from "../api";
 import { formatDate, formatDateTime, formatNumber, formatQuantity, qualityLabel, queryString, toNumber } from "../format";
@@ -43,58 +44,60 @@ function OfferForm({ request, suppliers, onDone }: { request: PurchaseRequest; s
   }
 
   return (
-    <form onSubmit={submit} className="form-grid">
-      <h3>Ajouter une offre</h3>
-      <Field label="Fournisseur">
-        <select {...form.bind("supplierId")} required>
-          <option value="">Choisir…</option>
-          {suppliers.filter((s) => s.active).map((supplier) => (
-            <option key={supplier.id} value={supplier.id}>
-              {supplier.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label={`Prix unitaire (par ${request.unit})`}>
-        <input {...form.bind("unitPrice")} inputMode="decimal" required />
-      </Field>
-      <Field label="Devise">
-        <input {...form.bind("currency")} maxLength={3} required />
-      </Field>
-      <Field label="Délai (jours)">
-        <input {...form.bind("leadTimeDays")} inputMode="numeric" required />
-      </Field>
-      <Field label="Pays d'origine">
-        <input {...form.bind("originCountry")} required />
-      </Field>
-      <Field label="Transport">
-        <select {...form.bind("transportMode")}>
-          <option value="ROAD">Route</option>
-          <option value="SEA">Mer</option>
-          <option value="AIR">Air</option>
-          <option value="RAIL">Rail</option>
-        </select>
-      </Field>
-      <Field label="CO₂e par unité (kg), si connu">
-        <input {...form.bind("co2ePerUnitKg")} inputMode="decimal" />
-      </Field>
-      <Field label="Fiabilité du CO₂e">
-        <select {...form.bind("dataQuality")}>
-          <option value="">Aucune donnée</option>
-          <option value="DECLARED">Déclaré</option>
-          <option value="ESTIMATED">Estimé</option>
-          <option value="VERIFIED">Vérifié</option>
-        </select>
-      </Field>
-      <Field label="Valable jusqu'au">
-        <input type="date" {...form.bind("validUntil")} />
-      </Field>
-      <div className="form-actions">
-        <button disabled={action.busy}>Enregistrer l'offre</button>
-      </div>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </form>
+    <Can role="PURCHASING">
+      <form onSubmit={submit} className="form-grid">
+        <h3>Ajouter une offre</h3>
+        <Field label="Fournisseur">
+          <select {...form.bind("supplierId")} required>
+            <option value="">Choisir…</option>
+            {suppliers.filter((s) => s.active).map((supplier) => (
+              <option key={supplier.id} value={supplier.id}>
+                {supplier.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={`Prix unitaire (par ${request.unit})`}>
+          <input {...form.bind("unitPrice")} inputMode="decimal" required />
+        </Field>
+        <Field label="Devise">
+          <input {...form.bind("currency")} maxLength={3} required />
+        </Field>
+        <Field label="Délai (jours)">
+          <input {...form.bind("leadTimeDays")} inputMode="numeric" required />
+        </Field>
+        <Field label="Pays d'origine">
+          <input {...form.bind("originCountry")} required />
+        </Field>
+        <Field label="Transport">
+          <select {...form.bind("transportMode")}>
+            <option value="ROAD">Route</option>
+            <option value="SEA">Mer</option>
+            <option value="AIR">Air</option>
+            <option value="RAIL">Rail</option>
+          </select>
+        </Field>
+        <Field label="CO₂e par unité (kg), si connu">
+          <input {...form.bind("co2ePerUnitKg")} inputMode="decimal" />
+        </Field>
+        <Field label="Fiabilité du CO₂e">
+          <select {...form.bind("dataQuality")}>
+            <option value="">Aucune donnée</option>
+            <option value="DECLARED">Déclaré</option>
+            <option value="ESTIMATED">Estimé</option>
+            <option value="VERIFIED">Vérifié</option>
+          </select>
+        </Field>
+        <Field label="Valable jusqu'au">
+          <input type="date" {...form.bind("validUntil")} />
+        </Field>
+        <div className="form-actions">
+          <button disabled={action.busy}>Enregistrer l'offre</button>
+        </div>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </form>
+    </Can>
   );
 }
 
@@ -215,9 +218,11 @@ function OfferComparison({
                 </td>
                 <td>
                   {canOrder && entry.offer.status === "SUBMITTED" && (
-                    <button disabled={!warehouseId || order.busy} onClick={() => void orderFrom(entry.offer)}>
-                      Commander
-                    </button>
+                    <Can role="PURCHASING">
+                      <button disabled={!warehouseId || order.busy} onClick={() => void orderFrom(entry.offer)}>
+                        Commander
+                      </button>
+                    </Can>
                   )}
                 </td>
               </tr>
@@ -286,14 +291,18 @@ function RequestsCard({
                   Offres
                 </button>
                 {request.status === "PENDING_VALIDATION" && (
-                  <button onClick={() => void change(request.id, "validate", `Demande ${request.id} validée`)}>
-                    Valider
-                  </button>
+                  <Can role="PURCHASING">
+                    <button onClick={() => void change(request.id, "validate", `Demande ${request.id} validée`)}>
+                      Valider
+                    </button>
+                  </Can>
                 )}
                 {(request.status === "PENDING_VALIDATION" || request.status === "VALIDATED") && (
-                  <button className="danger" onClick={() => void change(request.id, "cancel", `Demande ${request.id} annulée`)}>
-                    Annuler
-                  </button>
+                  <Can role="PURCHASING">
+                    <button className="danger" onClick={() => void change(request.id, "cancel", `Demande ${request.id} annulée`)}>
+                      Annuler
+                    </button>
+                  </Can>
                 )}
               </td>
             </tr>
@@ -341,30 +350,32 @@ function ReceptionForm({
   }
 
   return (
-    <form onSubmit={submit} className="form-inline">
-      <Field label={`Quantité reçue (reste ${formatNumber(order.quantity - order.receivedQuantity)} ${order.unit})`}>
-        <input {...form.bind("quantity")} inputMode="decimal" required size={8} />
-      </Field>
-      <Field label="N° de bon de livraison (évite les doublons)">
-        <input {...form.bind("clientReference")} maxLength={100} />
-      </Field>
-      <Field label="Livraison concernée">
-        <select {...form.bind("deliveryId")}>
-          <option value="">Aucune</option>
-          {activeDeliveries.map((delivery) => (
-            <option key={delivery.id} value={delivery.id}>
-              N° {delivery.id} — {formatNumber(delivery.quantity)} {delivery.unit}, prévue le {formatDate(delivery.expectedOn)}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="N° de lot (traçabilité)">
-        <input {...form.bind("lotReference")} maxLength={100} />
-      </Field>
-      <button disabled={action.busy}>Réceptionner</button>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </form>
+    <Can role="PURCHASING">
+      <form onSubmit={submit} className="form-inline">
+        <Field label={`Quantité reçue (reste ${formatNumber(order.quantity - order.receivedQuantity)} ${order.unit})`}>
+          <input {...form.bind("quantity")} inputMode="decimal" required size={8} />
+        </Field>
+        <Field label="N° de bon de livraison (évite les doublons)">
+          <input {...form.bind("clientReference")} maxLength={100} />
+        </Field>
+        <Field label="Livraison concernée">
+          <select {...form.bind("deliveryId")}>
+            <option value="">Aucune</option>
+            {activeDeliveries.map((delivery) => (
+              <option key={delivery.id} value={delivery.id}>
+                N° {delivery.id} — {formatNumber(delivery.quantity)} {delivery.unit}, prévue le {formatDate(delivery.expectedOn)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="N° de lot (traçabilité)">
+          <input {...form.bind("lotReference")} maxLength={100} />
+        </Field>
+        <button disabled={action.busy}>Réceptionner</button>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </form>
+    </Can>
   );
 }
 
@@ -437,17 +448,23 @@ function OrdersCard({
               </td>
               <td className="row-actions">
                 {order.status === "CREATED" && (
-                  <button onClick={() => void change(order.id, "send", `Commande ${order.id} envoyée`)}>Envoyer</button>
+                  <Can role="PURCHASING">
+                    <button onClick={() => void change(order.id, "send", `Commande ${order.id} envoyée`)}>Envoyer</button>
+                  </Can>
                 )}
                 {(order.status === "SENT" || order.status === "PARTIALLY_RECEIVED") && (
-                  <button className="secondary" onClick={() => setReceivingId(receivingId === order.id ? null : order.id)}>
-                    Réception
-                  </button>
+                  <Can role="PURCHASING">
+                    <button className="secondary" onClick={() => setReceivingId(receivingId === order.id ? null : order.id)}>
+                      Réception
+                    </button>
+                  </Can>
                 )}
                 {(order.status === "CREATED" || order.status === "SENT") && (
-                  <button className="danger" onClick={() => void change(order.id, "cancel", `Commande ${order.id} annulée`)}>
-                    Annuler
-                  </button>
+                  <Can role="PURCHASING">
+                    <button className="danger" onClick={() => void change(order.id, "cancel", `Commande ${order.id} annulée`)}>
+                      Annuler
+                    </button>
+                  </Can>
                 )}
               </td>
             </tr>
@@ -509,18 +526,20 @@ function SuppliersCard({ suppliers, onChanged }: { suppliers: Supplier[]; onChan
           ))}
         </tbody>
       </DataTable>
-      <form onSubmit={submit} className="form-inline">
-        <Field label="Nom">
-          <input {...form.bind("name")} required maxLength={150} />
-        </Field>
-        <Field label="Pays">
-          <input {...form.bind("country")} required maxLength={80} />
-        </Field>
-        <Field label="E-mail">
-          <input type="email" {...form.bind("email")} />
-        </Field>
-        <button className="secondary" disabled={action.busy}>Ajouter</button>
-      </form>
+      <Can role="PURCHASING">
+        <form onSubmit={submit} className="form-inline">
+          <Field label="Nom">
+            <input {...form.bind("name")} required maxLength={150} />
+          </Field>
+          <Field label="Pays">
+            <input {...form.bind("country")} required maxLength={80} />
+          </Field>
+          <Field label="E-mail">
+            <input type="email" {...form.bind("email")} />
+          </Field>
+          <button className="secondary" disabled={action.busy}>Ajouter</button>
+        </form>
+      </Can>
       <ErrorBanner error={action.error} />
       <SuccessBanner message={action.done} />
     </Card>

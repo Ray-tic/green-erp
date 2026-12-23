@@ -1,3 +1,4 @@
+import Can from "../Can";
 import { useState } from "react";
 import { get, patch, post, put } from "../api";
 import { formatDateTime, formatMoney, formatNumber, queryString, toNumber } from "../format";
@@ -85,117 +86,119 @@ function OrderForm({
   }
 
   return (
-    <Card title={editing ? `Modifier la commande ${editing.number}` : "Nouvelle commande client"}>
-      <form onSubmit={submit}>
-        <div className="form-grid">
-          <Field label="Client">
-            <select {...form.bind("customerId")} required>
-              <option value="">Choisir…</option>
-              {customers
-                .filter((customer) => customer.active)
-                .map((customer) => (
-                  <option key={customer.id} value={customer.id}>
-                    {customer.code} — {customer.name}
-                  </option>
-                ))}
-            </select>
-          </Field>
-          <Field label="Entrepôt de livraison">
-            <select {...form.bind("warehouseId")} required>
-              <option value="">Choisir…</option>
-              {warehouses
-                .filter((warehouse) => warehouse.active)
-                .map((warehouse) => (
-                  <option key={warehouse.id} value={warehouse.id}>
-                    {warehouse.code} — {warehouse.name}
-                  </option>
-                ))}
-            </select>
-          </Field>
-          <Field label="Devise">
-            <input {...form.bind("currency")} maxLength={3} pattern="[A-Za-z]{3}" required />
-          </Field>
-          <Field label="Notes">
-            <input {...form.bind("notes")} maxLength={500} />
-          </Field>
-        </div>
-        <DataTable>
-          <thead>
-            <tr>
-              <th>Produit</th>
-              <th className="num">Quantité</th>
-              <th className="num">Prix unitaire ({values.currency || "—"})</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line, index) => (
-              <tr key={index}>
-                <td>
-                  <select
-                    value={line.productId}
-                    onChange={(event) => changeLine(index, "productId", event.target.value)}
-                  >
-                    <option value="">Choisir…</option>
-                    {products
-                      .filter((product) => product.active)
-                      .map((product) => (
-                        <option key={product.id} value={product.id}>
-                          {product.reference} — {product.name} ({product.unit})
-                        </option>
-                      ))}
-                  </select>
-                </td>
-                <td className="num">
-                  <input
-                    value={line.quantity}
-                    inputMode="decimal"
-                    onChange={(event) => changeLine(index, "quantity", event.target.value)}
-                  />
-                </td>
-                <td className="num">
-                  <input
-                    value={line.unitPrice}
-                    inputMode="decimal"
-                    onChange={(event) => changeLine(index, "unitPrice", event.target.value)}
-                  />
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={lines.length === 1}
-                    onClick={() => setLines((current) => current.filter((_, position) => position !== index))}
-                  >
-                    Retirer
-                  </button>
-                </td>
+    <Can role="SALES">
+      <Card title={editing ? `Modifier la commande ${editing.number}` : "Nouvelle commande client"}>
+        <form onSubmit={submit}>
+          <div className="form-grid">
+            <Field label="Client">
+              <select {...form.bind("customerId")} required>
+                <option value="">Choisir…</option>
+                {customers
+                  .filter((customer) => customer.active)
+                  .map((customer) => (
+                    <option key={customer.id} value={customer.id}>
+                      {customer.code} — {customer.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Field label="Entrepôt de livraison">
+              <select {...form.bind("warehouseId")} required>
+                <option value="">Choisir…</option>
+                {warehouses
+                  .filter((warehouse) => warehouse.active)
+                  .map((warehouse) => (
+                    <option key={warehouse.id} value={warehouse.id}>
+                      {warehouse.code} — {warehouse.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Field label="Devise">
+              <input {...form.bind("currency")} maxLength={3} pattern="[A-Za-z]{3}" required />
+            </Field>
+            <Field label="Notes">
+              <input {...form.bind("notes")} maxLength={500} />
+            </Field>
+          </div>
+          <DataTable>
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th className="num">Quantité</th>
+                <th className="num">Prix unitaire ({values.currency || "—"})</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </DataTable>
-        <div className="toolbar">
-          <button type="button" className="secondary" onClick={() => setLines((current) => [...current, EMPTY_LINE])}>
-            Ajouter une ligne
-          </button>
-          <strong>
-            Total :{" "}
-            {formatMoney(
-              draftTotal(lines),
-              /^[A-Za-z]{3}$/.test(values.currency) ? values.currency.toUpperCase() : null,
-            )}
-          </strong>
-          <button disabled={action.busy}>{editing ? "Enregistrer les modifications" : "Créer le brouillon"}</button>
-          {editing && (
-            <button type="button" className="secondary" onClick={onCancelEdit}>
-              Annuler la modification
+            </thead>
+            <tbody>
+              {lines.map((line, index) => (
+                <tr key={index}>
+                  <td>
+                    <select
+                      value={line.productId}
+                      onChange={(event) => changeLine(index, "productId", event.target.value)}
+                    >
+                      <option value="">Choisir…</option>
+                      {products
+                        .filter((product) => product.active)
+                        .map((product) => (
+                          <option key={product.id} value={product.id}>
+                            {product.reference} — {product.name} ({product.unit})
+                          </option>
+                        ))}
+                    </select>
+                  </td>
+                  <td className="num">
+                    <input
+                      value={line.quantity}
+                      inputMode="decimal"
+                      onChange={(event) => changeLine(index, "quantity", event.target.value)}
+                    />
+                  </td>
+                  <td className="num">
+                    <input
+                      value={line.unitPrice}
+                      inputMode="decimal"
+                      onChange={(event) => changeLine(index, "unitPrice", event.target.value)}
+                    />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={lines.length === 1}
+                      onClick={() => setLines((current) => current.filter((_, position) => position !== index))}
+                    >
+                      Retirer
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+          <div className="toolbar">
+            <button type="button" className="secondary" onClick={() => setLines((current) => [...current, EMPTY_LINE])}>
+              Ajouter une ligne
             </button>
-          )}
-        </div>
-      </form>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </Card>
+            <strong>
+              Total :{" "}
+              {formatMoney(
+                draftTotal(lines),
+                /^[A-Za-z]{3}$/.test(values.currency) ? values.currency.toUpperCase() : null,
+              )}
+            </strong>
+            <button disabled={action.busy}>{editing ? "Enregistrer les modifications" : "Créer le brouillon"}</button>
+            {editing && (
+              <button type="button" className="secondary" onClick={onCancelEdit}>
+                Annuler la modification
+              </button>
+            )}
+          </div>
+        </form>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </Card>
+    </Can>
   );
 }
 
@@ -244,31 +247,41 @@ function OrdersTable({
               <div className="toolbar">
                 {order.status === "DRAFT" && (
                   <>
-                    <button className="secondary" disabled={busy} onClick={() => onEdit(order)}>
-                      Modifier
-                    </button>
-                    <button disabled={busy} onClick={() => onTransition(order, "confirm")}>
-                      Confirmer
-                    </button>
+                    <Can role="SALES">
+                      <button className="secondary" disabled={busy} onClick={() => onEdit(order)}>
+                        Modifier
+                      </button>
+                    </Can>
+                    <Can role="SALES">
+                      <button disabled={busy} onClick={() => onTransition(order, "confirm")}>
+                        Confirmer
+                      </button>
+                    </Can>
                   </>
                 )}
                 {order.status === "CONFIRMED" && (
-                  <button disabled={busy} onClick={() => onTransition(order, "deliver")}>
-                    Livrer
-                  </button>
+                  <Can role="SALES">
+                    <button disabled={busy} onClick={() => onTransition(order, "deliver")}>
+                      Livrer
+                    </button>
+                  </Can>
                 )}
                 {order.status === "DELIVERED" &&
                   (invoiceNumbers.has(order.id) ? (
                     <span className="muted">{invoiceNumbers.get(order.id)}</span>
                   ) : (
-                    <button disabled={busy} onClick={() => onInvoice(order)}>
-                      Facturer
-                    </button>
+                    <Can role="SALES">
+                      <button disabled={busy} onClick={() => onInvoice(order)}>
+                        Facturer
+                      </button>
+                    </Can>
                   ))}
                 {(order.status === "DRAFT" || order.status === "CONFIRMED") && (
-                  <button className="secondary" disabled={busy} onClick={() => onTransition(order, "cancel")}>
-                    Annuler
-                  </button>
+                  <Can role="SALES">
+                    <button className="secondary" disabled={busy} onClick={() => onTransition(order, "cancel")}>
+                      Annuler
+                    </button>
+                  </Can>
                 )}
               </div>
             </td>
@@ -335,9 +348,11 @@ function CustomerCard({ customers, onDone }: { customers: Customer[]; onDone: ()
                 <td className="muted">{customer.email ?? ""}</td>
                 <td className="muted">{customer.phone ?? ""}</td>
                 <td>
-                  <button className="secondary" disabled={action.busy} onClick={() => void deactivate(customer)}>
-                    Désactiver
-                  </button>
+                  <Can role="SALES">
+                    <button className="secondary" disabled={action.busy} onClick={() => void deactivate(customer)}>
+                      Désactiver
+                    </button>
+                  </Can>
                 </td>
               </tr>
             ))}
@@ -350,26 +365,28 @@ function CustomerCard({ customers, onDone }: { customers: Customer[]; onDone: ()
           )}
         </tbody>
       </DataTable>
-      <form onSubmit={submit} className="form-grid">
-        <h3>Nouveau client</h3>
-        <Field label="Code">
-          <input {...form.bind("code")} required maxLength={30} />
-        </Field>
-        <Field label="Nom">
-          <input {...form.bind("name")} required maxLength={150} />
-        </Field>
-        <Field label="E-mail">
-          <input {...form.bind("email")} type="email" maxLength={150} />
-        </Field>
-        <Field label="Téléphone">
-          <input {...form.bind("phone")} maxLength={40} />
-        </Field>
-        <div className="form-actions">
-          <button className="secondary" disabled={action.busy}>
-            Créer
-          </button>
-        </div>
-      </form>
+      <Can role="SALES">
+        <form onSubmit={submit} className="form-grid">
+          <h3>Nouveau client</h3>
+          <Field label="Code">
+            <input {...form.bind("code")} required maxLength={30} />
+          </Field>
+          <Field label="Nom">
+            <input {...form.bind("name")} required maxLength={150} />
+          </Field>
+          <Field label="E-mail">
+            <input {...form.bind("email")} type="email" maxLength={150} />
+          </Field>
+          <Field label="Téléphone">
+            <input {...form.bind("phone")} maxLength={40} />
+          </Field>
+          <div className="form-actions">
+            <button className="secondary" disabled={action.busy}>
+              Créer
+            </button>
+          </div>
+        </form>
+      </Can>
       <ErrorBanner error={action.error} />
       <SuccessBanner message={action.done} />
     </Card>
