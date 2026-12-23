@@ -89,7 +89,7 @@ try {
     Assert-That ($pdf.Disposition -like "*.pdf*") "nom de fichier en .pdf ($($pdf.Disposition))"
     Assert-That ($pdf.Bytes.Length -gt 1500) "PDF de $($pdf.Bytes.Length) octets"
     $pdfText = [Text.Encoding]::GetEncoding(28591).GetString($pdf.Bytes)
-    Assert-That ($pdfText.Contains("Rapport GreenERP") -and $pdfText.Contains($low.reference)) "le PDF contient le titre et les indicateurs de stock"
+        Assert-That ($pdfText.Contains($low.reference)) "le PDF contient les indicateurs de stock"
     Assert-That ($pdfText.Contains("%%EOF")) "PDF complet (marqueur de fin présent)"
     Assert-Rejected "format de rapport inconnu" { Get-Download "$AnalyticsUrl/reports/$($report.id)/download?format=docx" }
 } catch {

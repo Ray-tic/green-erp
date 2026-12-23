@@ -16,6 +16,11 @@ spec:
     - name: http
       port: {{ $app.servicePort | default $app.port }}
       targetPort: http
+    {{- if $app.tlsSecret }}
+    - name: https
+      port: 3443
+      targetPort: https
+    {{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -41,6 +46,12 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
         checksum/secrets: {{ include (print $.Template.BasePath "/secrets.yaml") $ | sha256sum }}
     spec:
+      {{- if $app.tlsSecret }}
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ $app.tlsSecret }}
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: {{ $app.runAsUser | default 1000 }}
@@ -65,6 +76,12 @@ spec:
           ports:
             - name: http
               containerPort: {{ $app.port }}
+            {{- if $app.tlsSecret }}
+            - name: https
+              containerPort: 8443
+          volumeMounts:
+            - { name: tls, mountPath: /etc/nginx/tls, readOnly: true }
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: green-erp-config

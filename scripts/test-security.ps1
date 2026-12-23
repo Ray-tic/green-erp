@@ -1,6 +1,6 @@
 ﻿param(
     [string]$GatewayUrl = "http://localhost:8080",
-    [string]$KeycloakUrl = "http://localhost:3000/auth"
+    [string]$KeycloakUrl = "https://localhost:3443/auth"
 )
 
 $ErrorActionPreference = "Stop"

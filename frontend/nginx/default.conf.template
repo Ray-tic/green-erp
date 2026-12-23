@@ -1,6 +1,24 @@
 server {
     listen 8080;
     server_name _;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 301 https://localhost:3443$request_uri;
+    }
+}
+
+server {
+    listen 8443 ssl;
+    ssl_certificate /etc/nginx/tls/tls.crt;
+    ssl_certificate_key /etc/nginx/tls/tls.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    server_name _;
     root /usr/share/nginx/html;
     index index.html;
     client_max_body_size 1m;
