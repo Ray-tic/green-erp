@@ -8,7 +8,7 @@ ERP durable destiné aux petites et moyennes entreprises : il réunit la gestion
 
 > Projet de démonstration et de portfolio, non prêt pour la production. Les facteurs d'émission fournis sont fictifs.
 
-## Fonctionnalités
+# Fonctionnalités
 
 | Domaine | Contenu |
 |---|---|
