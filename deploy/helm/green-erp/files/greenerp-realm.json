@@ -1,5 +1,6 @@
 {
   "realm": "greenerp",
+  "loginTheme": "greenerp",
   "enabled": true,
   "sslRequired": "external",
   "roles": {
