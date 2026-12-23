@@ -1,3 +1,4 @@
+import Can from "../Can";
 import { patch } from "../api";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "../format";
 import { useAction } from "../hooks";
@@ -64,12 +65,16 @@ export default function InvoicesCard({
               <td>
                 {invoice.status === "ISSUED" && (
                   <div className="toolbar">
-                    <button disabled={action.busy} onClick={() => void run(invoice, "pay")}>
-                      Marquer payée
-                    </button>
-                    <button className="secondary" disabled={action.busy} onClick={() => void run(invoice, "cancel")}>
-                      Annuler
-                    </button>
+                    <Can role="SALES">
+                      <button disabled={action.busy} onClick={() => void run(invoice, "pay")}>
+                        Marquer payée
+                      </button>
+                    </Can>
+                    <Can role="SALES">
+                      <button className="secondary" disabled={action.busy} onClick={() => void run(invoice, "cancel")}>
+                        Annuler
+                      </button>
+                    </Can>
                   </div>
                 )}
               </td>

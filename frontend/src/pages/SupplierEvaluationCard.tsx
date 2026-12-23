@@ -1,3 +1,4 @@
+import Can from "../Can";
 import { get, post } from "../api";
 import { formatNumber } from "../format";
 import { useAction, useAsync, useFields } from "../hooks";
@@ -48,48 +49,50 @@ function RatingForm({
   }
 
   return (
-    <form onSubmit={submit} className="form-grid">
-      <h3>Noter un fournisseur</h3>
-      <Field label="Fournisseur">
-        <select {...form.bind("supplierId")} required>
-          <option value="">Choisir…</option>
-          {suppliers.map((supplier) => (
-            <option key={supplier.id} value={supplier.id}>
-              {supplier.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Commande reçue (facultatif, une note par commande)">
-        <select {...form.bind("purchaseOrderId")}>
-          <option value="">Avis général</option>
-          {ratableOrders.map((order) => (
-            <option key={order.id} value={order.id}>
-              N° {order.id} — {order.productReference}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Note (1 à 5)">
-        <select {...form.bind("rating")}>
-          {[5, 4, 3, 2, 1].map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Commentaire">
-        <input {...form.bind("comment")} maxLength={255} />
-      </Field>
-      <div className="form-actions">
-        <button className="secondary" disabled={action.busy}>
-          Enregistrer la note
-        </button>
-      </div>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </form>
+    <Can role="PURCHASING">
+      <form onSubmit={submit} className="form-grid">
+        <h3>Noter un fournisseur</h3>
+        <Field label="Fournisseur">
+          <select {...form.bind("supplierId")} required>
+            <option value="">Choisir…</option>
+            {suppliers.map((supplier) => (
+              <option key={supplier.id} value={supplier.id}>
+                {supplier.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Commande reçue (facultatif, une note par commande)">
+          <select {...form.bind("purchaseOrderId")}>
+            <option value="">Avis général</option>
+            {ratableOrders.map((order) => (
+              <option key={order.id} value={order.id}>
+                N° {order.id} — {order.productReference}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Note (1 à 5)">
+          <select {...form.bind("rating")}>
+            {[5, 4, 3, 2, 1].map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Commentaire">
+          <input {...form.bind("comment")} maxLength={255} />
+        </Field>
+        <div className="form-actions">
+          <button className="secondary" disabled={action.busy}>
+            Enregistrer la note
+          </button>
+        </div>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </form>
+    </Can>
   );
 }
 

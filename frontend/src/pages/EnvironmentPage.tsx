@@ -1,3 +1,4 @@
+import Can from "../Can";
 import { useState } from "react";
 import { get, patch, post } from "../api";
 import { formatDate, formatNumber, monthStartIso, qualityLabel, queryString, statusLabel, todayIso, toNumber } from "../format";
@@ -87,49 +88,51 @@ function ConsumptionForm({ resourceTypes, onDone }: { resourceTypes: ResourceTyp
   }
 
   return (
-    <Card title="Saisir une consommation">
-      <form onSubmit={submit} className="form-grid">
-        <Field label="Ressource">
-          <select {...form.bind("resourceTypeCode")}>
-            {resourceTypes.filter((type) => type.active).map((type) => (
-              <option key={type.code} value={type.code}>
-                {type.name} ({type.unit})
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Quantité">
-          <input {...form.bind("quantity")} inputMode="decimal" required />
-        </Field>
-        <Field label="Début de période">
-          <input type="date" {...form.bind("periodStart")} required />
-        </Field>
-        <Field label="Fin de période">
-          <input type="date" {...form.bind("periodEnd")} required />
-        </Field>
-        <Field label="Site">
-          <input {...form.bind("site")} maxLength={100} />
-        </Field>
-        <Field label="Activité">
-          <input {...form.bind("activity")} maxLength={100} />
-        </Field>
-        <Field label="Fiabilité de la donnée">
-          <select {...form.bind("dataQuality")}>
-            <option value="DECLARED">Déclarée</option>
-            <option value="ESTIMATED">Estimée</option>
-            <option value="VERIFIED">Vérifiée (mesure)</option>
-          </select>
-        </Field>
-        <Field label="Source (facture, compteur…)">
-          <input {...form.bind("source")} maxLength={255} />
-        </Field>
-        <div className="form-actions">
-          <button disabled={action.busy}>Enregistrer</button>
-        </div>
-      </form>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </Card>
+    <Can role="ENVIRONMENT">
+      <Card title="Saisir une consommation">
+        <form onSubmit={submit} className="form-grid">
+          <Field label="Ressource">
+            <select {...form.bind("resourceTypeCode")}>
+              {resourceTypes.filter((type) => type.active).map((type) => (
+                <option key={type.code} value={type.code}>
+                  {type.name} ({type.unit})
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Quantité">
+            <input {...form.bind("quantity")} inputMode="decimal" required />
+          </Field>
+          <Field label="Début de période">
+            <input type="date" {...form.bind("periodStart")} required />
+          </Field>
+          <Field label="Fin de période">
+            <input type="date" {...form.bind("periodEnd")} required />
+          </Field>
+          <Field label="Site">
+            <input {...form.bind("site")} maxLength={100} />
+          </Field>
+          <Field label="Activité">
+            <input {...form.bind("activity")} maxLength={100} />
+          </Field>
+          <Field label="Fiabilité de la donnée">
+            <select {...form.bind("dataQuality")}>
+              <option value="DECLARED">Déclarée</option>
+              <option value="ESTIMATED">Estimée</option>
+              <option value="VERIFIED">Vérifiée (mesure)</option>
+            </select>
+          </Field>
+          <Field label="Source (facture, compteur…)">
+            <input {...form.bind("source")} maxLength={255} />
+          </Field>
+          <div className="form-actions">
+            <button disabled={action.busy}>Enregistrer</button>
+          </div>
+        </form>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </Card>
+    </Can>
   );
 }
 
@@ -160,51 +163,53 @@ function WasteForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Card title="Saisir des déchets ou du recyclage">
-      <form onSubmit={submit} className="form-grid">
-        <Field label="Nature">
-          <select {...form.bind("kind")}>
-            <option value="waste">Déchets produits</option>
-            <option value="recycling">Déchets recyclés ou valorisés</option>
-          </select>
-        </Field>
-        <Field label="Type de déchet (code)">
-          <input {...form.bind("wasteType")} required maxLength={60} />
-        </Field>
-        <Field label="Quantité (kg)">
-          <input {...form.bind("quantityKg")} inputMode="decimal" required />
-        </Field>
-        {recycling && (
-          <Field label="Traitement">
-            <select {...form.bind("treatment")}>
-              <option value="RECYCLED">Recyclé</option>
-              <option value="RECOVERED">Valorisé</option>
+    <Can role="ENVIRONMENT">
+      <Card title="Saisir des déchets ou du recyclage">
+        <form onSubmit={submit} className="form-grid">
+          <Field label="Nature">
+            <select {...form.bind("kind")}>
+              <option value="waste">Déchets produits</option>
+              <option value="recycling">Déchets recyclés ou valorisés</option>
             </select>
           </Field>
-        )}
-        <Field label="Début de période">
-          <input type="date" {...form.bind("periodStart")} required />
-        </Field>
-        <Field label="Fin de période">
-          <input type="date" {...form.bind("periodEnd")} required />
-        </Field>
-        <Field label="Site">
-          <input {...form.bind("site")} maxLength={100} />
-        </Field>
-        <Field label="Fiabilité de la donnée">
-          <select {...form.bind("dataQuality")}>
-            <option value="DECLARED">Déclarée</option>
-            <option value="ESTIMATED">Estimée</option>
-            <option value="VERIFIED">Vérifiée (mesure)</option>
-          </select>
-        </Field>
-        <div className="form-actions">
-          <button disabled={action.busy}>Enregistrer</button>
-        </div>
-      </form>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </Card>
+          <Field label="Type de déchet (code)">
+            <input {...form.bind("wasteType")} required maxLength={60} />
+          </Field>
+          <Field label="Quantité (kg)">
+            <input {...form.bind("quantityKg")} inputMode="decimal" required />
+          </Field>
+          {recycling && (
+            <Field label="Traitement">
+              <select {...form.bind("treatment")}>
+                <option value="RECYCLED">Recyclé</option>
+                <option value="RECOVERED">Valorisé</option>
+              </select>
+            </Field>
+          )}
+          <Field label="Début de période">
+            <input type="date" {...form.bind("periodStart")} required />
+          </Field>
+          <Field label="Fin de période">
+            <input type="date" {...form.bind("periodEnd")} required />
+          </Field>
+          <Field label="Site">
+            <input {...form.bind("site")} maxLength={100} />
+          </Field>
+          <Field label="Fiabilité de la donnée">
+            <select {...form.bind("dataQuality")}>
+              <option value="DECLARED">Déclarée</option>
+              <option value="ESTIMATED">Estimée</option>
+              <option value="VERIFIED">Vérifiée (mesure)</option>
+            </select>
+          </Field>
+          <div className="form-actions">
+            <button disabled={action.busy}>Enregistrer</button>
+          </div>
+        </form>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </Card>
+    </Can>
   );
 }
 
@@ -268,7 +273,7 @@ function AlertsCard({
                 <StatusBadge status={alert.status} />
               </td>
               <td>
-                {alert.status === "OPEN" && <button onClick={() => void acknowledge(alert)}>Acquitter</button>}
+                {alert.status === "OPEN" && <Can role="ENVIRONMENT"><button onClick={() => void acknowledge(alert)}>Acquitter</button></Can>}
               </td>
             </tr>
           ))}
@@ -290,27 +295,29 @@ function AlertsCard({
           </li>
         ))}
       </ul>
-      <form onSubmit={createThreshold} className="form-inline">
-        <Field label="Nom">
-          <input {...form.bind("name")} required maxLength={150} />
-        </Field>
-        <Field label="Mesure">
-          <select {...form.bind("metric")}>
-            <option value="CONSUMPTION">Consommation</option>
-            <option value="WASTE">Déchets</option>
-            <option value="EMISSIONS">Émissions</option>
-          </select>
-        </Field>
-        {form.values.metric !== "EMISSIONS" && (
-          <Field label="Code (ressource ou type de déchet)">
-            <input {...form.bind("subjectCode")} maxLength={60} />
+      <Can role="ENVIRONMENT">
+        <form onSubmit={createThreshold} className="form-inline">
+          <Field label="Nom">
+            <input {...form.bind("name")} required maxLength={150} />
           </Field>
-        )}
-        <Field label="Limite mensuelle">
-          <input {...form.bind("limitValue")} inputMode="decimal" required size={8} />
-        </Field>
-        <button className="secondary" disabled={action.busy}>Créer le seuil</button>
-      </form>
+          <Field label="Mesure">
+            <select {...form.bind("metric")}>
+              <option value="CONSUMPTION">Consommation</option>
+              <option value="WASTE">Déchets</option>
+              <option value="EMISSIONS">Émissions</option>
+            </select>
+          </Field>
+          {form.values.metric !== "EMISSIONS" && (
+            <Field label="Code (ressource ou type de déchet)">
+              <input {...form.bind("subjectCode")} maxLength={60} />
+            </Field>
+          )}
+          <Field label="Limite mensuelle">
+            <input {...form.bind("limitValue")} inputMode="decimal" required size={8} />
+          </Field>
+          <button className="secondary" disabled={action.busy}>Créer le seuil</button>
+        </form>
+      </Can>
       <ErrorBanner error={action.error} />
       <SuccessBanner message={action.done} />
     </Card>

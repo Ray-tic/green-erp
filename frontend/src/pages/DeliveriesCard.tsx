@@ -1,3 +1,4 @@
+import Can from "../Can";
 import { patch, post } from "../api";
 import { formatDate, formatDateTime, formatNumber, toNumber } from "../format";
 import { useAction, useFields } from "../hooks";
@@ -29,37 +30,39 @@ function PlanForm({ orders, onDone }: { orders: PurchaseOrder[]; onDone: () => v
   }
 
   return (
-    <form onSubmit={submit} className="form-grid">
-      <h3>Planifier une livraison</h3>
-      <Field label="Commande">
-        <select {...form.bind("orderId")} required>
-          <option value="">Choisir…</option>
-          {receivable.map((order) => (
-            <option key={order.id} value={order.id}>
-              N° {order.id} — {order.supplierName} — {order.productReference}
-              {order.expectedDeliveryOn ? ` (prévue le ${formatDate(order.expectedDeliveryOn)})` : ""}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Quantité annoncée">
-        <input {...form.bind("quantity")} inputMode="decimal" required />
-      </Field>
-      <Field label="Date prévue (par défaut : celle de la commande)">
-        <input type="date" {...form.bind("expectedOn")} />
-      </Field>
-      <Field label="Transporteur">
-        <input {...form.bind("carrier")} maxLength={100} />
-      </Field>
-      <Field label="N° de suivi">
-        <input {...form.bind("trackingReference")} maxLength={100} />
-      </Field>
-      <div className="form-actions">
-        <button disabled={action.busy}>Planifier</button>
-      </div>
-      <ErrorBanner error={action.error} />
-      <SuccessBanner message={action.done} />
-    </form>
+    <Can role="PURCHASING">
+      <form onSubmit={submit} className="form-grid">
+        <h3>Planifier une livraison</h3>
+        <Field label="Commande">
+          <select {...form.bind("orderId")} required>
+            <option value="">Choisir…</option>
+            {receivable.map((order) => (
+              <option key={order.id} value={order.id}>
+                N° {order.id} — {order.supplierName} — {order.productReference}
+                {order.expectedDeliveryOn ? ` (prévue le ${formatDate(order.expectedDeliveryOn)})` : ""}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Quantité annoncée">
+          <input {...form.bind("quantity")} inputMode="decimal" required />
+        </Field>
+        <Field label="Date prévue (par défaut : celle de la commande)">
+          <input type="date" {...form.bind("expectedOn")} />
+        </Field>
+        <Field label="Transporteur">
+          <input {...form.bind("carrier")} maxLength={100} />
+        </Field>
+        <Field label="N° de suivi">
+          <input {...form.bind("trackingReference")} maxLength={100} />
+        </Field>
+        <div className="form-actions">
+          <button disabled={action.busy}>Planifier</button>
+        </div>
+        <ErrorBanner error={action.error} />
+        <SuccessBanner message={action.done} />
+      </form>
+    </Can>
   );
 }
 
@@ -146,16 +149,22 @@ export default function DeliveriesCard({
                 {(delivery.status === "PLANNED" || delivery.status === "IN_TRANSIT") && (
                   <div className="toolbar">
                     {delivery.status === "PLANNED" && (
-                      <button disabled={action.busy} onClick={() => void run(delivery, "ship")}>
-                        Expédiée
-                      </button>
+                      <Can role="PURCHASING">
+                        <button disabled={action.busy} onClick={() => void run(delivery, "ship")}>
+                          Expédiée
+                        </button>
+                      </Can>
                     )}
-                    <button className="secondary" disabled={action.busy} onClick={() => void reschedule(delivery)}>
-                      Replanifier
-                    </button>
-                    <button className="secondary" disabled={action.busy} onClick={() => void run(delivery, "cancel")}>
-                      Annuler
-                    </button>
+                    <Can role="PURCHASING">
+                      <button className="secondary" disabled={action.busy} onClick={() => void reschedule(delivery)}>
+                        Replanifier
+                      </button>
+                    </Can>
+                    <Can role="PURCHASING">
+                      <button className="secondary" disabled={action.busy} onClick={() => void run(delivery, "cancel")}>
+                        Annuler
+                      </button>
+                    </Can>
                   </div>
                 )}
               </td>
