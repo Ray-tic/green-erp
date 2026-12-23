@@ -12,6 +12,9 @@ Set-Location $root
 $script:failures = 0
 $script:forwards = @()
 
+if (-not $env:GREENERP_TEST_SECRET) { throw "Définissez `$env:GREENERP_TEST_SECRET (secret du client greenerp-tests)" }
+$previousDefaults = $global:PSDefaultParameterValues.Clone()
+
 function Show-Step($title) {
     Write-Host ""
     Write-Host "== $title" -ForegroundColor Cyan
@@ -30,7 +33,7 @@ function Check($label, [bool]$condition, $detail = "") {
 function Start-Forwards {
     $script:forwards = @(
         (Start-Process kubectl -ArgumentList @("port-forward", "-n", $Namespace, "svc/api-gateway", "8080:8080") -PassThru -WindowStyle Hidden),
-        (Start-Process kubectl -ArgumentList @("port-forward", "-n", $Namespace, "svc/frontend", "3000:3000") -PassThru -WindowStyle Hidden)
+        (Start-Process kubectl -ArgumentList @("port-forward", "-n", $Namespace, "svc/frontend", "3000:3000", "3443:3443") -PassThru -WindowStyle Hidden)
     )
 }
 
@@ -66,16 +69,29 @@ try {
         Check "$($pod.metadata.name) prêt" $ready "(phase $($pod.status.phase), redémarrages $restarts)"
     }
 
-    Show-Step "Accès par port-forward (passerelle 8080, interface 3000)"
+    Show-Step "Accès par port-forward (passerelle 8080, interface 3000 et 3443)"
     Start-Forwards
     Check "passerelle en bonne santé" (Wait-Http "http://localhost:8080/actuator/health" 90)
     Check "interface servie" (Wait-Http "http://localhost:3000/healthz" 60)
-    $index = Invoke-WebRequest -Uri "http://localhost:3000/" -UseBasicParsing
+    Check "Keycloak joignable en HTTPS" (Wait-Http "https://localhost:3443/auth/realms/greenerp/.well-known/openid-configuration" 120)
+
+    $anonymousStatus = 200
+    try { Invoke-WebRequest -Uri "http://localhost:8080/api/core/products" -UseBasicParsing | Out-Null }
+    catch { $anonymousStatus = [int]$_.Exception.Response.StatusCode }
+    Check "accès sans jeton refusé" ($anonymousStatus -eq 401) "(HTTP $anonymousStatus)"
+
+    $token = (Invoke-RestMethod -Method Post -Uri "https://localhost:3443/auth/realms/greenerp/protocol/openid-connect/token" -Body @{
+        grant_type = "client_credentials"; client_id = "greenerp-tests"; client_secret = $env:GREENERP_TEST_SECRET
+    }).access_token
+    $global:PSDefaultParameterValues["Invoke-WebRequest:Headers"] = @{ Authorization = "Bearer $token" }
+    $global:PSDefaultParameterValues["Invoke-RestMethod:Headers"] = @{ Authorization = "Bearer $token" }
+
+    $index = Invoke-WebRequest -Uri "https://localhost:3443/" -UseBasicParsing
     Check "page d'accueil de l'application" ($index.Content -like '*id="root"*')
     Check "en-têtes de sécurité (X-Frame-Options, CSP)" ($index.Headers["X-Frame-Options"] -eq "DENY" -and $index.Headers["Content-Security-Policy"])
-    $viaFrontend = Invoke-WebRequest -Uri "http://localhost:3000/api/core/products" -UseBasicParsing
+    $viaFrontend = Invoke-WebRequest -Uri "https://localhost:3443/api/core/products" -UseBasicParsing
     Check "interface -> passerelle -> Core (/api/core/products)" ($viaFrontend.StatusCode -eq 200)
-    $spa = Invoke-WebRequest -Uri "http://localhost:3000/approvisionnement" -UseBasicParsing
+    $spa = Invoke-WebRequest -Uri "https://localhost:3443/approvisionnement" -UseBasicParsing
     Check "navigation directe vers une page de l'application" ($spa.Content -like '*id="root"*')
 
     Show-Step "Scénario de réapprovisionnement complet à travers la passerelle déployée"
@@ -131,6 +147,7 @@ try {
 }
 finally {
     Stop-Forwards
+    $global:PSDefaultParameterValues = $previousDefaults
 }
 
 Write-Host ""
